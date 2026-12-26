@@ -14,10 +14,21 @@ from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.platypus import HRFlowable, Paragraph, SimpleDocTemplate, Spacer
 from sqlalchemy.orm import Session
 
+import json
 from auth import get_current_user, get_db
 from models import Profile, Resume, User
+from resume_ai import (
+    StructuredResumeContent,
+    generate_structured_resume,
+    structured_resume_to_plain_text,
+)
 
 router = APIRouter(prefix="/resumes", tags=["Resume Builder"])
+
+
+class GenerateResumeRequest(BaseModel):
+    title: Optional[str] = None
+    target_role: Optional[str] = None
 
 ALLOWED_TAGS = {
     "div", "p", "span", "br", "hr",
@@ -245,6 +256,151 @@ def create_resume(
     }
 
 
+@router.post("/generate")
+def generate_resume_from_profile(
+    body: GenerateResumeRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    profile = db.query(Profile).filter(Profile.user_id == current_user.id).first()
+    if profile is None:
+        raise HTTPException(
+            status_code=400,
+            detail="Please complete your candidate profile before generating a resume.",
+        )
+
+    missing_sections = []
+    if not profile.profile_skills:
+        missing_sections.append("Skills")
+    if not profile.educations:
+        missing_sections.append("Education")
+    if not profile.experiences and not profile.projects:
+        missing_sections.append("Experience or Projects")
+
+    if len(missing_sections) == 3:
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                "Your profile is too empty to generate a resume. "
+                f"Please add: {', '.join(missing_sections)}."
+            ),
+        )
+
+    profile_payload = {
+        "full_name": current_user.full_name,
+        "email": current_user.email,
+        "headline": profile.headline,
+        "summary": profile.summary,
+        "phone": profile.phone,
+        "location": profile.location,
+        "linkedin": profile.linkedin_url,
+        "github": profile.github_url,
+        "portfolio": profile.portfolio_url,
+        "skills": [
+            {
+                "name": item.skill.name,
+                "category": item.skill.category,
+                "proficiency": item.proficiency,
+                "years_experience": item.years_experience,
+            }
+            for item in profile.profile_skills
+        ],
+        "education": [
+            {
+                "degree": item.degree,
+                "field_of_study": item.field_of_study,
+                "institution": item.institution,
+                "start_date": item.start_date.isoformat() if item.start_date else None,
+                "end_date": "Present" if item.is_current else (item.end_date.isoformat() if item.end_date else None),
+                "grade": item.gpa,
+                "description": item.description,
+            }
+            for item in profile.educations
+        ],
+        "experience": [
+            {
+                "job_title": item.job_title,
+                "company": item.company,
+                "location": item.location,
+                "start_date": item.start_date.isoformat() if item.start_date else None,
+                "end_date": "Present" if item.is_current else (item.end_date.isoformat() if item.end_date else None),
+                "description": item.description,
+                "highlights": item.highlights or [],
+            }
+            for item in profile.experiences
+        ],
+        "projects": [
+            {
+                "title": item.name,
+                "role": item.role,
+                "technologies": item.tech_stack or [],
+                "description": item.description,
+                "project_url": item.project_url,
+            }
+            for item in profile.projects
+        ],
+        "certifications": [
+            {
+                "name": item.name,
+                "issuer": item.issuer,
+                "date": item.issue_date.isoformat() if item.issue_date else None,
+            }
+            for item in profile.certifications
+        ],
+    }
+
+    try:
+        structured = generate_structured_resume(
+            profile_payload=profile_payload,
+            target_role=body.target_role,
+        )
+    except RuntimeError as err:
+        msg = str(err)
+        if msg.startswith("CONFIG_MISSING:"):
+            raise HTTPException(status_code=503, detail=msg.split(": ", 1)[1])
+        if msg.startswith("RATE_LIMIT:"):
+            raise HTTPException(status_code=429, detail=msg.split(": ", 1)[1])
+        raise HTTPException(status_code=502, detail=msg.split(": ", 1)[-1])
+
+    # Always preserve user's core identity fields from the authenticated account
+    if not structured.personal_info.full_name.strip():
+        structured.personal_info.full_name = current_user.full_name
+    if not structured.personal_info.email.strip():
+        structured.personal_info.email = current_user.email
+
+    default_title = (
+        f"{body.target_role.strip()} Resume"
+        if body.target_role and body.target_role.strip()
+        else "AI Generated Resume"
+    )
+    resume_title = (body.title or "").strip() or default_title
+
+    try:
+        resume = Resume(
+            user_id=current_user.id,
+            profile_id=profile.id,
+            title=resume_title[:200],
+            template_name="ats_classic",
+            content_snapshot=structured.model_dump(),
+            raw_text=structured_resume_to_plain_text(structured),
+            is_primary=False,
+        )
+        db.add(resume)
+        db.commit()
+        db.refresh(resume)
+    except Exception:
+        db.rollback()
+        raise HTTPException(status_code=500, detail="Failed to save generated resume.")
+
+    return {
+        "id": resume.id,
+        "title": resume.title,
+        "template_name": resume.template_name,
+        "content_snapshot": resume.content_snapshot,
+        "updated_at": resume.updated_at.isoformat() if resume.updated_at else None,
+    }
+
+
 @router.post("/from-profile")
 def create_resume_from_profile(
     title: str = "My Resume",
@@ -417,22 +573,37 @@ def update_resume(
     if resume is None:
         raise HTTPException(status_code=404, detail="Resume not found")
 
-    resume.title = body.title.strip() or resume.title
-    resume.content_snapshot = body.content_snapshot
+    if len(json.dumps(body.content_snapshot)) > 200_000:
+        raise HTTPException(status_code=413, detail="Resume content is too large.")
 
-    document_pages = body.content_snapshot.get("document_pages")
-    if isinstance(document_pages, list):
-        plain_pages: list[str] = []
-        for page_html in document_pages:
-            if not isinstance(page_html, str) or not page_html.strip():
-                continue
-            parser = SafeResumeHtmlParser()
-            parser.feed(page_html)
-            parser.close()
-            _, page_text = parser.finish()
-            if page_text:
-                plain_pages.append(page_text)
-        resume.raw_text = "\n\n".join(plain_pages) if plain_pages else None
+    resume.title = body.title.strip()[:200] or resume.title
+
+    if resume.template_name == "ats_classic":
+        try:
+            validated = StructuredResumeContent.model_validate(body.content_snapshot)
+        except Exception:
+            raise HTTPException(
+                status_code=400,
+                detail="Resume content does not match the expected structure.",
+            )
+        resume.content_snapshot = validated.model_dump()
+        resume.raw_text = structured_resume_to_plain_text(validated)
+    else:
+        resume.content_snapshot = body.content_snapshot
+
+        document_pages = body.content_snapshot.get("document_pages")
+        if isinstance(document_pages, list):
+            plain_pages: list[str] = []
+            for page_html in document_pages:
+                if not isinstance(page_html, str) or not page_html.strip():
+                    continue
+                parser = SafeResumeHtmlParser()
+                parser.feed(page_html)
+                parser.close()
+                _, page_text = parser.finish()
+                if page_text:
+                    plain_pages.append(page_text)
+            resume.raw_text = "\n\n".join(plain_pages) if plain_pages else None
 
     if body.is_primary is not None:
         resume.is_primary = body.is_primary
@@ -490,6 +661,192 @@ def export_resume_pdf(
         else:
             filename_chars.append("_")
     safe_title = "".join(filename_chars).strip("_") or "resume"
+
+    # Fixed single-column ATS PDF export for structured JSON resumes (ReportLab)
+    if resume.template_name == "ats_classic":
+        try:
+            data = StructuredResumeContent.model_validate(content)
+        except Exception:
+            raise HTTPException(status_code=400, detail="Resume data is invalid and cannot be exported.")
+
+        buffer = io.BytesIO()
+        doc = SimpleDocTemplate(
+            buffer,
+            pagesize=letter,
+            leftMargin=42,
+            rightMargin=42,
+            topMargin=38,
+            bottomMargin=38,
+        )
+
+        styles = getSampleStyleSheet()
+        name_style = ParagraphStyle(
+            "AtsName",
+            parent=styles["Heading1"],
+            fontName="Helvetica-Bold",
+            fontSize=17,
+            leading=21,
+            spaceAfter=3,
+            textColor=colors.HexColor("#111827"),
+        )
+        contact_style = ParagraphStyle(
+            "AtsContact",
+            parent=styles["Normal"],
+            fontName="Helvetica",
+            fontSize=9,
+            leading=12,
+            spaceAfter=6,
+            textColor=colors.HexColor("#374151"),
+        )
+        section_style = ParagraphStyle(
+            "AtsSection",
+            parent=styles["Heading2"],
+            fontName="Helvetica-Bold",
+            fontSize=10,
+            leading=13,
+            spaceBefore=10,
+            spaceAfter=2,
+            keepWithNext=True,
+            textColor=colors.HexColor("#111827"),
+        )
+        entry_title_style = ParagraphStyle(
+            "AtsEntryTitle",
+            parent=styles["Normal"],
+            fontName="Helvetica-Bold",
+            fontSize=9.5,
+            leading=13,
+            spaceBefore=4,
+            spaceAfter=1,
+            keepWithNext=True,
+            textColor=colors.HexColor("#111827"),
+        )
+        entry_meta_style = ParagraphStyle(
+            "AtsEntryMeta",
+            parent=styles["Normal"],
+            fontName="Helvetica",
+            fontSize=8.8,
+            leading=12,
+            spaceAfter=2,
+            textColor=colors.HexColor("#4B5563"),
+        )
+        body_style = ParagraphStyle(
+            "AtsBody",
+            parent=styles["Normal"],
+            fontName="Helvetica",
+            fontSize=9.5,
+            leading=13,
+            spaceAfter=3,
+            textColor=colors.HexColor("#111827"),
+        )
+        bullet_style = ParagraphStyle(
+            "AtsBullet",
+            parent=styles["Normal"],
+            fontName="Helvetica",
+            fontSize=9.3,
+            leading=12.5,
+            leftIndent=12,
+            firstLineIndent=-7,
+            spaceAfter=2,
+            textColor=colors.HexColor("#111827"),
+        )
+
+        story = []
+        info = data.personal_info
+        story.append(Paragraph(escape(info.full_name or current_user.full_name), name_style))
+
+        contact_parts = [
+            escape(v)
+            for v in [info.email, info.phone, info.location, info.linkedin, info.github, info.portfolio]
+            if v
+        ]
+        if contact_parts:
+            story.append(Paragraph(" | ".join(contact_parts), contact_style))
+
+        if data.professional_summary.strip():
+            story.append(Paragraph("SUMMARY", section_style))
+            story.append(HRFlowable(width="100%", thickness=0.7, color=colors.HexColor("#111827")))
+            story.append(Spacer(1, 3))
+            story.append(Paragraph(escape(data.professional_summary.strip()), body_style))
+
+        if data.skills:
+            story.append(Paragraph("SKILLS", section_style))
+            story.append(HRFlowable(width="100%", thickness=0.7, color=colors.HexColor("#111827")))
+            story.append(Spacer(1, 3))
+            for group in data.skills:
+                items = [i.strip() for i in group.items if i.strip()]
+                if items:
+                    story.append(
+                        Paragraph(
+                            f"<b>{escape(group.category)}:</b> {escape(', '.join(items))}",
+                            body_style,
+                        )
+                    )
+
+        if data.education:
+            story.append(Paragraph("EDUCATION", section_style))
+            story.append(HRFlowable(width="100%", thickness=0.7, color=colors.HexColor("#111827")))
+            story.append(Spacer(1, 3))
+            for edu in data.education:
+                story.append(Paragraph(escape(edu.degree or "Degree"), entry_title_style))
+                meta_parts = [p for p in [edu.institution] if p]
+                date_range = " - ".join([p for p in [edu.start_date, edu.end_date] if p])
+                if date_range:
+                    meta_parts.append(date_range)
+                if edu.grade:
+                    meta_parts.append(f"Grade: {edu.grade}")
+                if meta_parts:
+                    story.append(Paragraph(escape(" | ".join(meta_parts)), entry_meta_style))
+
+        if data.experience:
+            story.append(Paragraph("EXPERIENCE", section_style))
+            story.append(HRFlowable(width="100%", thickness=0.7, color=colors.HexColor("#111827")))
+            story.append(Spacer(1, 3))
+            for exp in data.experience:
+                title_line = " - ".join([p for p in [exp.job_title, exp.company] if p])
+                story.append(Paragraph(escape(title_line), entry_title_style))
+                meta_parts = []
+                date_range = " - ".join([p for p in [exp.start_date, exp.end_date] if p])
+                if date_range:
+                    meta_parts.append(date_range)
+                if exp.location:
+                    meta_parts.append(exp.location)
+                if meta_parts:
+                    story.append(Paragraph(escape(" | ".join(meta_parts)), entry_meta_style))
+                for bullet in exp.bullet_points:
+                    if bullet.strip():
+                        story.append(Paragraph(f"&bull; {escape(bullet.strip())}", bullet_style))
+
+        if data.projects:
+            story.append(Paragraph("PROJECTS", section_style))
+            story.append(HRFlowable(width="100%", thickness=0.7, color=colors.HexColor("#111827")))
+            story.append(Spacer(1, 3))
+            for proj in data.projects:
+                title_line = proj.title
+                if proj.technologies:
+                    title_line += f" | {', '.join(proj.technologies)}"
+                story.append(Paragraph(escape(title_line), entry_title_style))
+                if proj.project_url:
+                    story.append(Paragraph(escape(proj.project_url), entry_meta_style))
+                for bullet in proj.bullet_points:
+                    if bullet.strip():
+                        story.append(Paragraph(f"&bull; {escape(bullet.strip())}", bullet_style))
+
+        if data.certifications:
+            story.append(Paragraph("CERTIFICATIONS", section_style))
+            story.append(HRFlowable(width="100%", thickness=0.7, color=colors.HexColor("#111827")))
+            story.append(Spacer(1, 3))
+            for cert in data.certifications:
+                parts = [p for p in [cert.name, cert.issuer, cert.date] if p]
+                if parts:
+                    story.append(Paragraph(f"&bull; {escape(' | '.join(parts))}", bullet_style))
+
+        doc.build(story)
+        buffer.seek(0)
+        return Response(
+            content=buffer.getvalue(),
+            media_type="application/pdf",
+            headers={"Content-Disposition": f'attachment; filename="{safe_title}.pdf"'},
+        )
 
     # Direct HTML-to-PDF export for Word-style edited pages
     document_pages = content.get("document_pages")

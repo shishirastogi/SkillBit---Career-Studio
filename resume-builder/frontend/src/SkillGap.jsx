@@ -3,39 +3,25 @@ import api from "./api";
 import { Badge, Button, Card, Field } from "./components";
 
 function SkillGap() {
-  const [mode, setMode] = useState("upload");
-  const [resumes, setResumes] = useState([]);
   const [reports, setReports] = useState([]);
-
-  // Upload mode state
   const [resumeFile, setResumeFile] = useState(null);
   const [uploadJobTitle, setUploadJobTitle] = useState("");
   const [uploadJdText, setUploadJdText] = useState("");
-
-  // Quick compare mode state
-  const [selectedResumeId, setSelectedResumeId] = useState("");
-  const [quickJobTitle, setQuickJobTitle] = useState("");
-  const [quickJobSkills, setQuickJobSkills] = useState("");
-
   const [activeReport, setActiveReport] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  async function loadData() {
+  async function loadReports() {
     try {
-      const [resumeRes, reportRes] = await Promise.all([
-        api.get("/resumes"),
-        api.get("/skill-gap"),
-      ]);
-      setResumes(resumeRes.data);
-      setReports(reportRes.data);
+      const res = await api.get("/skill-gap");
+      setReports(res.data);
     } catch {
-      setError("Failed to load skill gap data.");
+      setError("Failed to load skill gap reports.");
     }
   }
 
   useEffect(() => {
-    loadData();
+    loadReports();
   }, []);
 
   async function runFileAnalysis(e) {
@@ -62,42 +48,9 @@ function SkillGap() {
         headers: { "Content-Type": "multipart/form-data" },
       });
       setActiveReport(res.data);
-      loadData();
+      loadReports();
     } catch (err) {
       setError(err.response?.data?.detail || "Resume analysis failed.");
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  async function runQuickAnalysis(e) {
-    e.preventDefault();
-    setError("");
-
-    const jobSkills = quickJobSkills
-      .split(",")
-      .map((s) => s.trim())
-      .filter((s) => s !== "");
-
-    if (jobSkills.length === 0) {
-      setError("Enter at least one job skill (comma-separated).");
-      return;
-    }
-
-    setLoading(true);
-    try {
-      const payload = {
-        job_title: quickJobTitle.trim() || "Untitled Job",
-        job_skills: jobSkills,
-      };
-      if (selectedResumeId) {
-        payload.resume_id = Number(selectedResumeId);
-      }
-      const res = await api.post("/skill-gap/analyze", payload);
-      setActiveReport(res.data);
-      loadData();
-    } catch (err) {
-      setError(err.response?.data?.detail || "Analysis failed.");
     } finally {
       setLoading(false);
     }
@@ -128,136 +81,92 @@ function SkillGap() {
     <div>
       <header className="page-header">
         <h1>Resume Analyzer</h1>
-        <p>
-          Compare your resume against a job description using exact matching, semantic AI
-          (all-MiniLM-L6-v2), and rule-based scoring.
-        </p>
       </header>
 
       {error && <div className="error-msg">{error}</div>}
 
-      <div className="mode-tabs">
-        <button
-          type="button"
-          className={`nav-tab ${mode === "upload" ? "nav-tab-active" : ""}`}
-          onClick={() => setMode("upload")}
-        >
-          Upload Resume
-        </button>
-        <button
-          type="button"
-          className={`nav-tab ${mode === "quick" ? "nav-tab-active" : ""}`}
-          onClick={() => setMode("quick")}
-        >
-          Quick Compare
-        </button>
-      </div>
-
-      {mode === "upload" ? (
-        <Card
-          title="Analyze Uploaded Resume"
-          subtitle="Upload a PDF or DOCX file and paste the target job description."
-        >
-          <form onSubmit={runFileAnalysis} className="form-stack">
-            <Field label="Resume file (PDF or DOCX)">
-              <input
-                type="file"
-                accept=".pdf,.docx"
-                className="input-file"
-                onChange={(e) => setResumeFile(e.target.files?.[0] || null)}
-              />
-            </Field>
-            <Field label="Job Title">
-              <input
-                className="input"
-                placeholder="e.g. Python Backend Engineer"
-                value={uploadJobTitle}
-                onChange={(e) => setUploadJobTitle(e.target.value)}
-              />
-            </Field>
-            <Field label="Job Description">
-              <textarea
-                className="textarea"
-                placeholder="Paste the job description here (Required and Preferred sections are detected automatically)."
-                rows={6}
-                value={uploadJdText}
-                onChange={(e) => setUploadJdText(e.target.value)}
-              />
-            </Field>
-            <div>
-              <Button type="submit" disabled={loading}>
-                {loading ? "Analyzing resume..." : "Analyze Resume"}
-              </Button>
-            </div>
-          </form>
-        </Card>
-      ) : (
-        <Card
-          title="Quick Compare"
-          subtitle="Compare your profile or a saved resume against a comma-separated list of skills."
-        >
-          <form onSubmit={runQuickAnalysis} className="form-stack">
-            <Field label="Candidate skills source">
-              <select
-                className="select"
-                value={selectedResumeId}
-                onChange={(e) => setSelectedResumeId(e.target.value)}
-              >
-                <option value="">Candidate Profile skills</option>
-                {resumes.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    Resume: {r.title}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            <Field label="Job Title">
-              <input
-                className="input"
-                placeholder="e.g. Backend Engineer"
-                value={quickJobTitle}
-                onChange={(e) => setQuickJobTitle(e.target.value)}
-              />
-            </Field>
-            <Field label="Job Skills">
-              <textarea
-                className="textarea"
-                placeholder="e.g. Python, FastAPI, PostgreSQL, Docker, AWS"
-                rows={3}
-                value={quickJobSkills}
-                onChange={(e) => setQuickJobSkills(e.target.value)}
-              />
-            </Field>
-            <div>
-              <Button type="submit" disabled={loading}>
-                {loading ? "Analyzing..." : "Analyze Skill Gap"}
-              </Button>
-            </div>
-          </form>
-        </Card>
-      )}
+      <Card
+        title="Analyze Uploaded Resume"
+        subtitle="Upload a PDF or DOCX file and paste the target job description."
+      >
+        <form onSubmit={runFileAnalysis} className="form-stack">
+          <Field label="Resume file (PDF or DOCX)">
+            <input
+              type="file"
+              accept=".pdf,.docx"
+              className="input-file"
+              onChange={(e) => setResumeFile(e.target.files?.[0] || null)}
+            />
+          </Field>
+          <Field label="Job Title">
+            <input
+              className="input"
+              placeholder="e.g. Python Backend Engineer"
+              value={uploadJobTitle}
+              onChange={(e) => setUploadJobTitle(e.target.value)}
+            />
+          </Field>
+          <Field label="Job Description">
+            <textarea
+              className="textarea"
+              placeholder="Paste the job description here (Required and Preferred sections are detected automatically)."
+              rows={6}
+              value={uploadJdText}
+              onChange={(e) => setUploadJdText(e.target.value)}
+            />
+          </Field>
+          <div>
+            <Button type="submit" disabled={loading}>
+              {loading ? "Analyzing resume..." : "Analyze Resume"}
+            </Button>
+          </div>
+        </form>
+      </Card>
 
       {activeReport && (
-        <Card title={`Report: ${activeReport.job_title}`}>
+        <Card title={`ATS Analysis Report: ${activeReport.job_title}`}>
           <div className="score-hero">
-            <div className="score-value">{activeReport.match_percentage}%</div>
-            <div className="score-label">Overall weighted job match score</div>
+            <div className="score-value">{activeReport.match_percentage}</div>
+            <div className="score-label">/ 100 — Consistent ATS-Friendly Score</div>
           </div>
 
-          <div className="stats-row">
-            <div className="stat-box">
-              <div className="stat-box-label">Matched skills</div>
-              <div className="stat-box-value">{activeReport.matched_count}</div>
+          {activeReport.ats_breakdown && activeReport.ats_breakdown.total_ats_score !== undefined ? (
+            <div className="stats-row">
+              <div className="stat-box">
+                <div className="stat-box-label">Skill Match</div>
+                <div className="stat-box-value">
+                  {activeReport.ats_breakdown.skill_score} / {activeReport.ats_breakdown.skill_max}
+                </div>
+              </div>
+              <div className="stat-box">
+                <div className="stat-box-label">Resume Sections</div>
+                <div className="stat-box-value">
+                  {activeReport.ats_breakdown.section_score} / {activeReport.ats_breakdown.section_max}
+                </div>
+              </div>
+              <div className="stat-box">
+                <div className="stat-box-label">Quantified Impact</div>
+                <div className="stat-box-value">
+                  {activeReport.ats_breakdown.impact_score} / {activeReport.ats_breakdown.impact_max}
+                </div>
+              </div>
             </div>
-            <div className="stat-box">
-              <div className="stat-box-label">Missing skills</div>
-              <div className="stat-box-value">{activeReport.missing_count}</div>
+          ) : (
+            <div className="stats-row">
+              <div className="stat-box">
+                <div className="stat-box-label">Matched skills</div>
+                <div className="stat-box-value">{activeReport.matched_count}</div>
+              </div>
+              <div className="stat-box">
+                <div className="stat-box-label">Missing skills</div>
+                <div className="stat-box-value">{activeReport.missing_count}</div>
+              </div>
+              <div className="stat-box">
+                <div className="stat-box-label">Related skills</div>
+                <div className="stat-box-value">{activeReport.related_count || 0}</div>
+              </div>
             </div>
-            <div className="stat-box">
-              <div className="stat-box-label">Related skills</div>
-              <div className="stat-box-value">{activeReport.related_count || 0}</div>
-            </div>
-          </div>
+          )}
 
           <div className="formula-box">
             <strong>Scoring formula:</strong> {activeReport.formula}
@@ -267,8 +176,13 @@ function SkillGap() {
           </div>
 
           <div className="report-section">
-            <h4>Matched Skills ({activeReport.matched_count})</h4>
-            {activeReport.matched_skills.length > 0 ? (
+            <h4>What is Good in Your Resume</h4>
+            <ul className="report-list">
+              {(activeReport.strengths || []).map((text, idx) => (
+                <li key={idx}>{text}</li>
+              ))}
+            </ul>
+            {activeReport.matched_skills.length > 0 && (
               <div className="pill-row">
                 {activeReport.matched_skills.map((item, idx) => (
                   <Badge key={idx} tone="lime">
@@ -276,30 +190,34 @@ function SkillGap() {
                   </Badge>
                 ))}
               </div>
-            ) : (
-              <p>None</p>
             )}
           </div>
 
           <div className="report-section">
-            <h4>Related Skills ({activeReport.related_count || 0})</h4>
-            {(activeReport.related_skills || []).length > 0 ? (
-              <ul className="report-list">
-                {activeReport.related_skills.map((item, idx) => (
-                  <li key={idx}>
-                    <Badge tone="amber">{skillLabel(item)}</Badge>{" "}
-                    {item.evidence ||
-                      `Related to ${item.related_to} (similarity: ${item.similarity})`}
-                  </li>
+            <h4>What is in Your Resume</h4>
+            {(activeReport.present_sections || []).length > 0 && (
+              <div className="pill-row">
+                {activeReport.present_sections.map((section, idx) => (
+                  <Badge key={idx} tone="muted">
+                    {section}
+                  </Badge>
                 ))}
-              </ul>
-            ) : (
-              <p>None</p>
+              </div>
+            )}
+            {(activeReport.resume_skills || []).length > 0 && (
+              <p className="list-row-meta">
+                Detected skills: {activeReport.resume_skills.join(", ")}
+              </p>
             )}
           </div>
 
           <div className="report-section">
-            <h4>Missing Skills ({activeReport.missing_count})</h4>
+            <h4>What is Missing</h4>
+            {(activeReport.missing_sections || []).length > 0 && (
+              <p className="list-row-meta">
+                Missing ATS sections: {activeReport.missing_sections.join(", ")}
+              </p>
+            )}
             {activeReport.missing_skills.length > 0 ? (
               <div className="pill-row">
                 {activeReport.missing_skills.map((item, idx) => (
@@ -309,23 +227,52 @@ function SkillGap() {
                 ))}
               </div>
             ) : (
-              <p>None</p>
+              <p>No missing skills detected.</p>
+            )}
+            {(activeReport.related_skills || []).length > 0 && (
+              <ul className="report-list">
+                {activeReport.related_skills.map((item, idx) => (
+                  <li key={idx}>
+                    <Badge tone="amber">{skillLabel(item)}</Badge>{" "}
+                    {item.evidence ||
+                      `Related to ${item.related_to} (similarity: ${item.similarity})`}
+                  </li>
+                ))}
+              </ul>
             )}
           </div>
 
           <hr className="section-divider" />
 
           <div className="report-section">
-            <h4>Strengths</h4>
+            <h4>Recommended Certifications</h4>
+            {(activeReport.recommended_certifications || []).length > 0 ? (
+              <ul className="report-list">
+                {activeReport.recommended_certifications.map((cert, idx) => (
+                  <li key={idx}>
+                    <Badge tone="lime">{cert.skill}</Badge>{" "}
+                    <strong>{cert.certification_name}</strong>
+                    {cert.provider ? ` — ${cert.provider}` : ""}
+                    {cert.reason && <div>{cert.reason}</div>}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p>No certification suggestions for this report.</p>
+            )}
+          </div>
+
+          <div className="report-section">
+            <h4>What You Need to Improve</h4>
             <ul className="report-list">
-              {(activeReport.strengths || []).map((text, idx) => (
-                <li key={idx}>{text}</li>
+              {(activeReport.resume_improvements || []).map((tip, idx) => (
+                <li key={idx}>{tip}</li>
               ))}
             </ul>
           </div>
 
           <div className="report-section">
-            <h4>Recommended Projects &amp; Learning Resources</h4>
+            <h4>Suggested Projects &amp; Learning Resources</h4>
             {(activeReport.recommendations || []).length > 0 ? (
               <ul className="report-list">
                 {activeReport.recommendations.map((rec, idx) => (
@@ -342,15 +289,6 @@ function SkillGap() {
             ) : (
               <p>No gaps found.</p>
             )}
-          </div>
-
-          <div className="report-section">
-            <h4>Resume Improvements</h4>
-            <ul className="report-list">
-              {(activeReport.resume_improvements || []).map((tip, idx) => (
-                <li key={idx}>{tip}</li>
-              ))}
-            </ul>
           </div>
         </Card>
       )}

@@ -55,6 +55,7 @@ ALLOWED_CLASSES = {
     "res-row",
     "res-subrow",
     "res-muted",
+    "resume-page-break",
 }
 
 ALLOWED_TAGS = {
@@ -192,6 +193,8 @@ class SafeResumeHtmlParser(HTMLParser):
             href = attr_map.get("href", "").strip()
             if href.lower().startswith(("http://", "https://", "mailto:")):
                 output_attrs.append(f'href="{html_escape(href, quote=True)}"')
+                output_attrs.append('target="_blank"')
+                output_attrs.append('rel="noopener noreferrer"')
 
         attr_text = f" {' '.join(output_attrs)}" if output_attrs else ""
         if output_tag in VOID_TAGS:
@@ -322,9 +325,9 @@ def format_iso_utc(dt) -> str:
 def legacy_snapshot_to_html(resume: Resume, default_accent: str = "#181A1F") -> str:
     snapshot = resume.content_snapshot or {}
     if isinstance(snapshot.get("document_pages"), list) and snapshot["document_pages"]:
-        joined = "".join(str(p or "") for p in snapshot["document_pages"])
-        if joined.strip():
-            return joined
+        non_empty_pages = [str(p or "").strip() for p in snapshot["document_pages"] if str(p or "").strip()]
+        if non_empty_pages:
+            return '<hr class="resume-page-break" />'.join(non_empty_pages)
 
     accent = clean_hex_color(default_accent, "#181A1F")
 
@@ -830,7 +833,7 @@ def generate_resume(
 
     header_html = (
         '<div class="res-header">'
-        f"<h1>{html_escape(full_name)}</h1>"
+        f'<h1 style="color:{accent}">{html_escape(full_name)}</h1>'
         f'<div class="res-headline">{html_escape(role_title)}</div>'
         f'<div class="res-contact">{html_escape("  •  ".join(contact_bits))}</div>'
         "</div>"
@@ -1072,119 +1075,149 @@ async def upload_resume_file(
 
     if lower_name.endswith(".pdf"):
         doc = pymupdf.open(stream=file_bytes, filetype="pdf")
-        pages_text = [page.get_text("text") for page in doc]
-        raw_text = "\n".join(pages_text)
+        raw_pages = [page.get_text("text") for page in doc if page.get_text("text").strip()]
         doc.close()
     elif lower_name.endswith(".docx"):
         doc = Document(io.BytesIO(file_bytes))
-        parts = [p.text for p in doc.paragraphs if p.text.strip()]
+        raw_pages = []
+        current_parts: list[str] = []
+        for p in doc.paragraphs:
+            has_page_break = False
+            for run in p.runs:
+                if 'w:type="page"' in run._element.xml:
+                    has_page_break = True
+                    break
+            if p.text.strip():
+                current_parts.append(p.text)
+            if has_page_break and current_parts:
+                raw_pages.append("\n".join(current_parts))
+                current_parts = []
         for table in doc.tables:
             for row in table.rows:
                 row_text = " | ".join(c.text.strip() for c in row.cells if c.text.strip())
                 if row_text:
-                    parts.append(row_text)
-        raw_text = "\n".join(parts)
+                    current_parts.append(row_text)
+        if current_parts:
+            raw_pages.append("\n".join(current_parts))
     elif lower_name.endswith(".txt"):
-        raw_text = file_bytes.decode("utf-8", errors="replace")
+        decoded = file_bytes.decode("utf-8", errors="replace")
+        raw_pages = [seg for seg in decoded.split("\f") if seg.strip()]
     else:
         raise HTTPException(
             status_code=400,
             detail="Unsupported file format. Please upload a .pdf, .docx, or .txt file.",
         )
 
-    lines: list[str] = []
-    for raw_line in raw_text.replace("\r", "\n").splitlines():
-        cleaned = " ".join(raw_line.split())
-        if cleaned:
-            lines.append(cleaned)
+    cleaned_pages: list[list[str]] = []
+    all_lines: list[str] = []
+    for raw_page in raw_pages:
+        page_lines: list[str] = []
+        for raw_line in raw_page.replace("\r", "\n").splitlines():
+            cleaned = " ".join(raw_line.split())
+            if cleaned:
+                page_lines.append(cleaned)
+                all_lines.append(cleaned)
+        if page_lines:
+            cleaned_pages.append(page_lines)
 
-    if not lines:
+    if not all_lines:
         raise HTTPException(status_code=400, detail="Could not extract text from the uploaded file.")
 
     clean_title = re.sub(r"\.[^/.]+$", "", filename).strip() or "Uploaded Resume"
     accent = "#181A1F"
+    page_html_chunks: list[str] = []
 
-    header_name = lines[0] if len(lines[0]) <= 80 else clean_title
-    body_start = 1 if header_name == lines[0] else 0
+    for page_idx, lines in enumerate(cleaned_pages):
+        parts_html: list[str] = []
+        body_start = 0
 
-    contact_line = ""
-    if body_start < len(lines) and ("@" in lines[body_start] or "|" in lines[body_start] or "•" in lines[body_start]):
-        contact_line = lines[body_start]
-        body_start += 1
+        if page_idx == 0:
+            header_name = lines[0] if len(lines[0]) <= 80 else clean_title
+            body_start = 1 if header_name == lines[0] else 0
 
-    header_html = (
-        '<div class="res-header">'
-        f"<h1>{html_escape(header_name)}</h1>"
-        '<div class="res-headline">Imported Resume</div>'
-        + (f'<div class="res-contact">{html_escape(contact_line)}</div>' if contact_line else "")
-        + "</div>"
-    )
+            contact_line = ""
+            if body_start < len(lines) and ("@" in lines[body_start] or "|" in lines[body_start] or "•" in lines[body_start]):
+                contact_line = lines[body_start]
+                body_start += 1
 
-    sections_html: list[str] = []
-    current_heading = "CONTENT"
-    current_lines: list[str] = []
+            parts_html.append(
+                '<div class="res-header">'
+                f"<h1>{html_escape(header_name)}</h1>"
+                '<div class="res-headline">Imported Resume</div>'
+                + (f'<div class="res-contact">{html_escape(contact_line)}</div>' if contact_line else "")
+                + "</div>"
+            )
 
-    for line in lines[body_start:]:
-        normalized_heading = line.strip(" :–-").lower()
-        is_known_heading = normalized_heading in COMMON_SECTION_HEADINGS
-        is_caps_heading = (
-            len(line) <= 40
-            and line.isupper()
-            and any(ch.isalpha() for ch in line)
-        )
-        if is_known_heading or is_caps_heading:
-            if current_lines:
-                inner = ""
-                in_list = False
-                for entry in current_lines:
-                    if entry.startswith(("-", "•", "*", "·", "▪")):
-                        bullet = entry.lstrip("-•*·▪ ").strip()
-                        if not in_list:
-                            inner += "<ul>"
-                            in_list = True
-                        inner += f"<li>{html_escape(bullet)}</li>"
-                    else:
-                        if in_list:
-                            inner += "</ul>"
-                            in_list = False
-                        inner += f"<p>{html_escape(entry)}</p>"
-                if in_list:
-                    inner += "</ul>"
-                sections_html.append(
-                    '<div class="res-section">'
-                    f'<h2 style="color:{accent};border-bottom-color:{accent}">{html_escape(current_heading.upper())}</h2>'
-                    f"{inner}</div>"
-                )
-            current_heading = line.strip(" :–-")
-            current_lines = []
-        else:
-            current_lines.append(line)
+        current_heading = "CONTENT" if page_idx == 0 else ""
+        current_lines: list[str] = []
 
-    if current_lines:
-        inner = ""
-        in_list = False
-        for entry in current_lines:
-            if entry.startswith(("-", "•", "*", "·", "▪")):
-                bullet = entry.lstrip("-•*·▪ ").strip()
-                if not in_list:
-                    inner += "<ul>"
-                    in_list = True
-                inner += f"<li>{html_escape(bullet)}</li>"
-            else:
-                if in_list:
-                    inner += "</ul>"
+        for line in lines[body_start:]:
+            normalized_heading = line.strip(" :–-").lower()
+            is_known_heading = normalized_heading in COMMON_SECTION_HEADINGS
+            is_caps_heading = (
+                len(line) <= 40
+                and line.isupper()
+                and any(ch.isalpha() for ch in line)
+            )
+            if is_known_heading or (is_caps_heading and (not current_heading or current_lines)):
+                if current_lines:
+                    inner = ""
                     in_list = False
-                inner += f"<p>{html_escape(entry)}</p>"
-        if in_list:
-            inner += "</ul>"
-        sections_html.append(
-            '<div class="res-section">'
-            f'<h2 style="color:{accent};border-bottom-color:{accent}">{html_escape(current_heading.upper())}</h2>'
-            f"{inner}</div>"
-        )
+                    for entry in current_lines:
+                        if entry.startswith(("-", "•", "*", "·", "▪")):
+                            bullet = entry.lstrip("-•*·▪ ").strip()
+                            if not in_list:
+                                inner += "<ul>"
+                                in_list = True
+                            inner += f"<li>{html_escape(bullet)}</li>"
+                        else:
+                            if in_list:
+                                inner += "</ul>"
+                                in_list = False
+                            inner += f"<p>{html_escape(entry)}</p>"
+                    if in_list:
+                        inner += "</ul>"
+                    heading_tag = (
+                        f'<h2 style="color:{accent};border-bottom-color:{accent}">{html_escape(current_heading.upper())}</h2>'
+                        if current_heading
+                        else ""
+                    )
+                    parts_html.append(f'<div class="res-section">{heading_tag}{inner}</div>')
+                current_heading = line.strip(" :–-")
+                current_lines = []
+            else:
+                current_lines.append(line)
 
+        if current_lines:
+            inner = ""
+            in_list = False
+            for entry in current_lines:
+                if entry.startswith(("-", "•", "*", "·", "▪")):
+                    bullet = entry.lstrip("-•*·▪ ").strip()
+                    if not in_list:
+                        inner += "<ul>"
+                        in_list = True
+                    inner += f"<li>{html_escape(bullet)}</li>"
+                else:
+                    if in_list:
+                        inner += "</ul>"
+                        in_list = False
+                    inner += f"<p>{html_escape(entry)}</p>"
+            if in_list:
+                inner += "</ul>"
+            heading_tag = (
+                f'<h2 style="color:{accent};border-bottom-color:{accent}">{html_escape(current_heading.upper())}</h2>'
+                if current_heading
+                else ""
+            )
+            parts_html.append(f'<div class="res-section">{heading_tag}{inner}</div>')
+
+        if parts_html:
+            page_html_chunks.append("".join(parts_html))
+
+    combined_html = '<hr class="resume-page-break" />'.join(page_html_chunks)
     parser = SafeResumeHtmlParser()
-    parser.feed(header_html + "".join(sections_html))
+    parser.feed(combined_html)
     parser.close()
     safe_html, plain_text = parser.finish()
 
@@ -1199,7 +1232,7 @@ async def upload_resume_file(
         template_id="software-it",
         template_name="uploaded",
         html=safe_html,
-        raw_text=plain_text or "\n".join(lines),
+        raw_text=plain_text or "\n".join(all_lines),
         settings=settings,
         content_snapshot={},
         is_primary=False,
@@ -1333,10 +1366,18 @@ def export_resume_pdf(
     accent_color = clean_hex_color(settings["accentColor"], "#181A1F")
 
     lower_font = str(settings["fontFamily"]).lower()
-    if "lora" in lower_font or "serif" in lower_font:
-        font_css = "Georgia, 'Times New Roman', serif"
-    elif "mono" in lower_font:
+    if "mono" in lower_font:
         font_css = "'Courier New', Courier, monospace"
+    elif "sans-serif" in lower_font:
+        font_css = "Helvetica, Arial, sans-serif"
+    elif (
+        "lora" in lower_font
+        or "serif" in lower_font
+        or "garamond" in lower_font
+        or "merriweather" in lower_font
+        or "playfair" in lower_font
+    ):
+        font_css = "Georgia, 'Times New Roman', serif"
     else:
         font_css = "Helvetica, Arial, sans-serif"
 
@@ -1386,21 +1427,65 @@ def export_resume_pdf(
     ul, ol {{ margin: 2pt 0 {para_gap_pt:.2f}pt 0; padding-left: 14pt; }}
     li {{ margin: 1.5pt 0; }}
     a {{ color: {accent_color}; text-decoration: underline; }}
+    .resume-page-break {{ page-break-before: always; break-before: page; border: none; height: 0; margin: 0; padding: 0; }}
     """
 
-    story = pymupdf.Story(
-        html=f"<html><body>{clean_html}</body></html>",
-        user_css=user_css,
+    page_chunks = re.split(
+        r'<hr[^>]*class="[^"]*\bresume-page-break\b[^"]*"[^>]*\/?>',
+        clean_html,
+        flags=re.IGNORECASE,
     )
+    if not page_chunks:
+        page_chunks = ["<p>&nbsp;</p>"]
+
+    recorded_links: list[tuple[int, tuple[float, float, float, float], str]] = []
+    seen_links: set[tuple[int, tuple[float, float, float, float], str]] = set()
+    current_page_idx = 0
+
+    def record_link_pos(pos):
+        href_val = str(getattr(pos, "href", "") or "").strip()
+        if not href_val.lower().startswith(("http://", "https://", "mailto:")):
+            return
+        rect_tuple = tuple(round(float(v), 2) for v in pos.rect)
+        if len(rect_tuple) != 4 or rect_tuple[2] <= rect_tuple[0] or rect_tuple[3] <= rect_tuple[1]:
+            return
+        key = (current_page_idx, rect_tuple, href_val)
+        if key not in seen_links:
+            seen_links.add(key)
+            recorded_links.append(key)
+
     pdf_buffer = io.BytesIO()
     writer = pymupdf.DocumentWriter(pdf_buffer)
-    has_more = 1
-    while has_more:
-        device = writer.begin_page(mediabox)
-        has_more, _ = story.place(content_rect)
-        story.draw(device)
-        writer.end_page()
+    for chunk in page_chunks:
+        chunk_html = chunk if chunk.strip() else "<p>&nbsp;</p>"
+        story = pymupdf.Story(
+            html=f"<html><body>{chunk_html}</body></html>",
+            user_css=user_css,
+        )
+        has_more = 1
+        while has_more:
+            device = writer.begin_page(mediabox)
+            has_more, _ = story.place(content_rect)
+            story.element_positions(record_link_pos)
+            story.draw(device)
+            writer.end_page()
+            current_page_idx += 1
     writer.close()
+
+    pdf_bytes = pdf_buffer.getvalue()
+    if recorded_links:
+        pdf_doc = pymupdf.open(stream=pdf_bytes, filetype="pdf")
+        for page_idx, rect_tuple, href_val in recorded_links:
+            if 0 <= page_idx < len(pdf_doc):
+                pdf_doc[page_idx].insert_link(
+                    {
+                        "kind": pymupdf.LINK_URI,
+                        "from": pymupdf.Rect(rect_tuple),
+                        "uri": href_val,
+                    }
+                )
+        pdf_bytes = pdf_doc.tobytes()
+        pdf_doc.close()
 
     filename_chars: list[str] = []
     for char in (resume.title or "resume").strip():
@@ -1411,7 +1496,7 @@ def export_resume_pdf(
     safe_title = "".join(filename_chars).strip("_") or "resume"
 
     return Response(
-        content=pdf_buffer.getvalue(),
+        content=pdf_bytes,
         media_type="application/pdf",
         headers={"Content-Disposition": f'attachment; filename="{safe_title}.pdf"'},
     )

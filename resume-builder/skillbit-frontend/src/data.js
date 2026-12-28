@@ -108,8 +108,16 @@ export const TARGET_COMPANIES = [
 
 export const RESUME_FONTS = [
   { label: 'Plus Jakarta Sans', value: "'Plus Jakarta Sans', sans-serif" },
+  { label: 'Inter', value: "'Inter', sans-serif" },
+  { label: 'DM Sans', value: "'DM Sans', sans-serif" },
+  { label: 'Manrope', value: "'Manrope', sans-serif" },
+  { label: 'IBM Plex Sans', value: "'IBM Plex Sans', sans-serif" },
+  { label: 'Source Sans 3', value: "'Source Sans 3', sans-serif" },
   { label: 'Bricolage Grotesque', value: "'Bricolage Grotesque', sans-serif" },
   { label: 'Lora (Serif)', value: "'Lora', serif" },
+  { label: 'EB Garamond (Serif)', value: "'EB Garamond', serif" },
+  { label: 'Merriweather (Serif)', value: "'Merriweather', serif" },
+  { label: 'Playfair Display (Serif)', value: "'Playfair Display', serif" },
   { label: 'Instrument Serif', value: "'Instrument Serif', serif" },
   { label: 'JetBrains Mono', value: "'JetBrains Mono', monospace" }
 ];
@@ -328,7 +336,9 @@ export function buildResumeHtmlFromProfile(profile, options) {
 
   return (
     '<div class="res-header">' +
-    '<h1>' +
+    '<h1 style="color:' +
+    accent +
+    '">' +
     (profile.fullName || 'Your Name') +
     '</h1>' +
     '<div class="res-headline">' +

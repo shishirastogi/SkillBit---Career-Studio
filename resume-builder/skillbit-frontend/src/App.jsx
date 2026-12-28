@@ -158,7 +158,7 @@ export default function App() {
       const headers = { Authorization: 'Bearer ' + token };
       const meRes = await api.get('/auth/me', { headers });
       const verifiedUser = {
-        name: meRes.data.name || 'User',
+        name: meRes.data.name || 'Guest',
         email: meRes.data.email || '',
         avatarUrl: meRes.data.avatarUrl || '',
         token: token
@@ -245,14 +245,14 @@ export default function App() {
               setShowStaySignedInModal(true);
             } else {
               clearStoredAuth();
-              setGoogleError('Google sign-in token could not be verified.');
+              setGoogleError('Google sign-in could not be verified. Please try again.');
               setActiveView('login');
             }
           });
         } else {
           const signedIn = {
-            name: 'Google User',
-            email: 'Authenticated via Google',
+            name: 'Google Demo User',
+            email: 'Signed in with Google (demo)',
             token: token
           };
           setUser(signedIn);
@@ -392,10 +392,10 @@ export default function App() {
   const isResumeView = activeView === 'resume';
 
   const sectionLabelMap = {
-    analysis: 'Job Analysis',
+    analysis: 'Job Match',
     resume: 'Resume Builder',
-    profile: 'User Profile',
-    settings: 'Account Settings'
+    profile: 'Career Profile',
+    settings: 'Settings'
   };
 
   return (
@@ -412,7 +412,7 @@ export default function App() {
             type="button"
             className="nav-brand-btn"
             onClick={() => transitionToView('hero')}
-            aria-label="SkillBit Home"
+            aria-label="Go to SkillBit home"
           >
             <SkillBitLogo theme={isHero || colorMode === 'dark' ? 'dark' : 'light'} size={34} />
           </button>
@@ -424,7 +424,7 @@ export default function App() {
                 className={isHero ? 'hero-login-btn' : 'primary-royal-btn compact'}
                 onClick={handleOpenLogin}
               >
-                Log In
+                Sign in
               </button>
             ) : (
               <div className="nav-dropdown-anchor" ref={dropdownRef}>
@@ -447,7 +447,7 @@ export default function App() {
                     )}
                   </span>
                   <span className="nav-current-label">
-                    {sectionLabelMap[activeView] || 'Workspace'}
+                    {sectionLabelMap[activeView] || 'Your workspace'}
                   </span>
                   <span className={'nav-chevron ' + (menuOpen ? 'rotated' : '')}>
                     <Icon name="chevronDown" size={16} />
@@ -476,7 +476,7 @@ export default function App() {
                       onClick={() => navigateToSection('analysis')}
                     >
                       <Icon name="analysis" size={18} />
-                      <span>Job Analysis</span>
+                      <span>Job Match</span>
                     </button>
 
                     <button
@@ -496,7 +496,7 @@ export default function App() {
                       onClick={() => navigateToSection('profile')}
                     >
                       <Icon name="profile" size={18} />
-                      <span>User Profile</span>
+                      <span>Career Profile</span>
                     </button>
 
                     <button
@@ -506,7 +506,7 @@ export default function App() {
                       onClick={() => navigateToSection('settings')}
                     >
                       <Icon name="settings" size={18} />
-                      <span>Account Settings</span>
+                      <span>Settings</span>
                     </button>
 
                     <div className="nav-dropdown-sep" />
@@ -518,7 +518,7 @@ export default function App() {
                       onClick={handleLogout}
                     >
                       <Icon name="logout" size={18} />
-                      <span>Log Out</span>
+                      <span>Sign out</span>
                     </button>
                   </div>
                 </div>
@@ -612,8 +612,8 @@ export default function App() {
             </div>
             <h2 id="stay-signed-in-title">Stay signed in?</h2>
             <p>
-              Would you like to stay signed in on this device for <strong>30 days</strong>?
-              If not, you will be logged out automatically when your current browser session ends.
+              Stay signed in on this device for <strong>30 days</strong>? Choose session only to
+              sign out when you close this browser.
             </p>
             <div className="session-modal-actions">
               <button
@@ -622,7 +622,7 @@ export default function App() {
                 disabled={savingSessionChoice}
                 onClick={() => handleSessionPreferenceChoice(false)}
               >
-                No, this session only
+                No, just this session
               </button>
               <button
                 type="button"
@@ -630,7 +630,7 @@ export default function App() {
                 disabled={savingSessionChoice}
                 onClick={() => handleSessionPreferenceChoice(true)}
               >
-                {savingSessionChoice ? 'Saving...' : 'Yes, stay signed in (30 days)'}
+                {savingSessionChoice ? 'Saving...' : 'Yes, keep me signed in'}
               </button>
             </div>
           </div>

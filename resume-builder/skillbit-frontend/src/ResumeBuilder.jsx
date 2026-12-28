@@ -418,7 +418,7 @@ export default function ResumeBuilder({
   async function handleStartGeneration() {
     setGenError('');
     if (contextSource === 'upload' && !wizardUploadFile) {
-      setGenError('Please upload a resume file (.pdf, .docx, or .txt) first.');
+      setGenError('Upload a resume file (.pdf, .docx, or .txt) to continue.');
       setWizardStep(1);
       return;
     }
@@ -466,7 +466,7 @@ export default function ResumeBuilder({
       } catch (err) {
         clearInterval(progressTimer);
         const detail = err.response && err.response.data && err.response.data.detail;
-        setGenError(detail || 'AI resume generation failed. Check backend logs and try again.');
+        setGenError(detail || 'Resume generation failed. Check the backend logs and try again.');
         setWizardStep(2);
         setStage('wizard');
       }
@@ -559,7 +559,7 @@ export default function ResumeBuilder({
       link.remove();
       window.URL.revokeObjectURL(url);
     } catch (err) {
-      setDashboardError('Failed to download PDF. Please try again.');
+      setDashboardError('PDF download failed. Please try again.');
     }
   }
 
@@ -570,7 +570,7 @@ export default function ResumeBuilder({
         await api.delete('/resumes/' + encodeURIComponent(id));
       } catch (err) {
         const detail = err.response && err.response.data && err.response.data.detail;
-        setDashboardError(detail || 'Failed to delete resume.');
+        setDashboardError(detail || 'Could not delete that resume. Please try again.');
         setOpenMenuId(null);
         return;
       }
@@ -600,7 +600,7 @@ export default function ResumeBuilder({
         openEditorForResume(uploaded, false);
       } catch (err) {
         const detail = err.response && err.response.data && err.response.data.detail;
-        setDashboardError(detail || 'Failed to upload resume file.');
+        setDashboardError(detail || 'Could not upload the resume. Check the file and try again.');
       } finally {
         e.target.value = '';
       }
@@ -890,7 +890,7 @@ export default function ResumeBuilder({
       setLinkUrl('');
       setHasActiveLink(false);
     } else {
-      setSaveToast('Select text to attach a link');
+      setSaveToast('Select some text before adding a link.');
       setTimeout(() => setSaveToast(''), 2000);
       return;
     }
@@ -908,7 +908,7 @@ export default function ResumeBuilder({
     if (readOnlyPreview) return;
     const raw = linkUrl.trim();
     if (!raw) {
-      setSaveToast('Enter a valid URL');
+      setSaveToast('Enter a valid link address.');
       setTimeout(() => setSaveToast(''), 2000);
       return;
     }
@@ -919,7 +919,7 @@ export default function ResumeBuilder({
       lower.startsWith('vbscript:') ||
       lower.startsWith('data:')
     ) {
-      setSaveToast('Unsafe URL protocol blocked');
+      setSaveToast('This link type is not allowed.');
       setTimeout(() => setSaveToast(''), 2200);
       return;
     }
@@ -948,20 +948,20 @@ export default function ResumeBuilder({
       setLinkUrl(normalizedUrl);
       setHasActiveLink(true);
       setLinkBarOpen(false);
-      setSaveToast('Link updated');
+      setSaveToast('Link updated.');
       setTimeout(() => setSaveToast(''), 1800);
       return;
     }
 
     if (!savedRangeRef.current || savedRangeRef.current.collapsed) {
-      setSaveToast('Select text to attach a link');
+      setSaveToast('Select some text before adding a link.');
       setTimeout(() => setSaveToast(''), 2000);
       return;
     }
 
     const match = findPageMatchForNode(savedRangeRef.current.commonAncestorContainer);
     if (!match) {
-      setSaveToast('Select text to attach a link');
+      setSaveToast('Select some text before adding a link.');
       setTimeout(() => setSaveToast(''), 2000);
       return;
     }
@@ -987,7 +987,7 @@ export default function ResumeBuilder({
     setHasActiveLink(true);
     setLinkUrl(normalizedUrl);
     setLinkBarOpen(false);
-    setSaveToast('Link attached');
+    setSaveToast('Link added.');
     setTimeout(() => setSaveToast(''), 1800);
   }
 
@@ -1027,7 +1027,7 @@ export default function ResumeBuilder({
     setHasActiveLink(false);
     setLinkUrl('');
     setLinkBarOpen(false);
-    setSaveToast('Link removed');
+    setSaveToast('Link removed.');
     setTimeout(() => setSaveToast(''), 1800);
   }
 
@@ -1039,7 +1039,7 @@ export default function ResumeBuilder({
     setEditorPages([...editorPages, { id: newId, html: '<p><br></p>' }]);
     setActivePageIndex(nextIndex);
     setPagesVersion((prev) => prev + 1);
-    setSaveToast('Page ' + (nextIndex + 1) + ' added');
+    setSaveToast('Page ' + (nextIndex + 1) + ' added.');
     setTimeout(() => setSaveToast(''), 1800);
   }
 
@@ -1096,7 +1096,7 @@ export default function ResumeBuilder({
     }
 
     if (!range || !targetMatch) {
-      setSaveToast('Select text to resize');
+      setSaveToast('Select some text to change its size.');
       setTimeout(() => setSaveToast(''), 1800);
       return;
     }
@@ -1122,7 +1122,7 @@ export default function ResumeBuilder({
     }
 
     if (hitNodes.length === 0) {
-      setSaveToast('Select text to resize');
+      setSaveToast('Select some text to change its size.');
       setTimeout(() => setSaveToast(''), 1800);
       return;
     }
@@ -1232,7 +1232,7 @@ export default function ResumeBuilder({
         return true;
       } catch (err) {
         const detail = err.response && err.response.data && err.response.data.detail;
-        setSaveToast(detail || 'Save failed');
+        setSaveToast(detail || 'Could not save your resume. Try again.');
         setTimeout(() => setSaveToast(''), 2600);
         return false;
       }
@@ -1285,7 +1285,7 @@ export default function ResumeBuilder({
       link.remove();
       window.URL.revokeObjectURL(url);
     } catch (err) {
-      setSaveToast('PDF export failed');
+      setSaveToast('Could not export the PDF. Try again.');
       setTimeout(() => setSaveToast(''), 2600);
     }
   }
@@ -1338,7 +1338,7 @@ export default function ResumeBuilder({
         <div className="rb-topbar">
           <div className="rb-topbar-title">
             <h1>Resume Builder</h1>
-            <p>Neutral, distraction-free studio with 10 role-specific templates.</p>
+            <p>A clean workspace with 10 role-based templates. Pick one and make it yours.</p>
           </div>
 
           <div className="rb-search-box">
@@ -1347,7 +1347,7 @@ export default function ResumeBuilder({
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search saved resumes by title, role, or company..."
+              placeholder="Search resumes by title, role, or company..."
             />
             {searchQuery && (
               <button
@@ -1366,14 +1366,14 @@ export default function ResumeBuilder({
           <div className="rb-section-head">
             <div>
               <h2>Start a new resume</h2>
-              <span>Pick a role template or start fresh with AI tailoring</span>
+              <span>Choose a role template or start with a blank page.</span>
             </div>
             <button
               type="button"
               className="rb-subtle-btn"
               onClick={() => setShowAllTemplates(!showAllTemplates)}
             >
-              {showAllTemplates ? 'Collapse gallery' : 'Show all 10 templates'}
+              {showAllTemplates ? 'Show fewer templates' : 'Browse all 10 templates'}
             </button>
           </div>
 
@@ -1388,11 +1388,11 @@ export default function ResumeBuilder({
                 <div className="rb-create-plus">
                   <Icon name="plus" size={28} />
                 </div>
-                <span className="rb-create-tag">AI Powered</span>
+                <span className="rb-create-tag">AI-assisted</span>
               </div>
               <div className="rb-template-meta">
-                <strong>Create New Resume</strong>
-                <span>Guided AI setup</span>
+                <strong>Create a resume</strong>
+                <span>AI-guided setup</span>
               </div>
             </button>
 
@@ -1429,7 +1429,7 @@ export default function ResumeBuilder({
         <section className="rb-saved-band">
           <div className="rb-saved-toolbar">
             <div className="rb-section-head-inline">
-              <h2>Saved resumes</h2>
+              <h2>Your resumes</h2>
               <span className="rb-count-pill">{filteredResumes.length}</span>
             </div>
 
@@ -1441,13 +1441,13 @@ export default function ResumeBuilder({
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value)}
                 >
-                  <option value="modified">Last Modified</option>
-                  <option value="created">Date Created</option>
-                  <option value="alpha">A – Z</option>
+                  <option value="modified">Recently updated</option>
+                  <option value="created">Date created</option>
+                  <option value="alpha">A to Z</option>
                 </select>
               </div>
 
-              <div className="rb-view-toggle" role="group" aria-label="View mode">
+              <div className="rb-view-toggle" role="group" aria-label="Choose view">
                 <button
                   type="button"
                   className={viewMode === 'grid' ? 'active' : ''}
@@ -1479,7 +1479,7 @@ export default function ResumeBuilder({
                 onClick={() => uploadInputRef.current && uploadInputRef.current.click()}
               >
                 <Icon name="upload" size={17} />
-                <span>Upload Resume</span>
+                <span>Upload a resume</span>
               </button>
             </div>
           </div>
@@ -1492,7 +1492,7 @@ export default function ResumeBuilder({
 
           {filteredResumes.length === 0 ? (
             <div className="rb-empty-state">
-              <p>No resumes match your search.</p>
+              <p>No matches here. Try another search, or start a fresh resume.</p>
               <button
                 type="button"
                 className="rb-dark-btn"
@@ -1548,7 +1548,7 @@ export default function ResumeBuilder({
                             setMenuOpenUp(nearViewportBottom || nearDocBottom);
                             setOpenMenuId(res.id);
                           }}
-                          aria-label="Resume actions"
+                          aria-label="Resume options"
                         >
                           <Icon name="dots" size={18} />
                         </button>
@@ -1719,7 +1719,7 @@ export default function ResumeBuilder({
                     }}
                   >
                     <Icon name="edit" size={16} />
-                    <span>Open in Editor</span>
+                    <span>Open in editor</span>
                   </button>
                   <button
                     type="button"
@@ -1767,15 +1767,15 @@ export default function ResumeBuilder({
               onClick={() => setStage('dashboard')}
             >
               <Icon name="arrowLeft" size={16} />
-              <span>Back to Resumes</span>
+              <span>Back to resumes</span>
             </button>
 
             <div className="rb-step-pills">
               <span className={wizardStep === 1 ? 'active' : 'done'}>
-                1. Role &amp; Context
+                1. Role and details
               </span>
               <span className={wizardStep === 2 ? 'active' : ''}>
-                2. Visual Preferences
+                2. Look and feel
               </span>
             </div>
           </div>
@@ -1783,26 +1783,26 @@ export default function ResumeBuilder({
           {wizardStep === 1 ? (
             <div key="wizard-step-1" className="rb-wizard-card rb-wizard-step-enter">
               <div className="rb-wizard-head">
-                <h1>Tell SkillBit what you are applying for</h1>
+                <h1>First, what role are you applying for?</h1>
                 <p>
-                  Provide your target role, optional job description, and where to pull your
-                  background from.
+                  Add the role, the job post if you have it, and the details we should use to build
+                  your resume.
                 </p>
               </div>
 
               <div className="rb-form-grid">
                 <label className="rb-field">
-                  <span>Job Title</span>
+                  <span>Target job title</span>
                   <input
                     type="text"
                     value={jobTitle}
                     onChange={(e) => setJobTitle(e.target.value)}
-                    placeholder="e.g., Frontend Software Engineer"
+                    placeholder="e.g. Frontend Software Engineer"
                   />
                 </label>
 
                 <label className="rb-field">
-                  <span>Optimize for Target Company</span>
+                  <span>Target company</span>
                   <select
                     value={companyDropdown}
                     onChange={(e) => setCompanyDropdown(e.target.value)}
@@ -1820,36 +1820,36 @@ export default function ResumeBuilder({
 
               {companyDropdown === 'Other' && (
                 <label className="rb-field">
-                  <span>Custom Company Name</span>
+                  <span>Company name</span>
                   <input
                     type="text"
                     value={customCompany}
                     onChange={(e) => setCustomCompany(e.target.value)}
-                    placeholder="Type the company name manually..."
+                    placeholder="Enter the company name..."
                   />
                 </label>
               )}
 
               <label className="rb-field">
-                <span>Job Description (Optional — boosts keyword tailoring)</span>
+                <span>Job description (optional, but helpful)</span>
                 <textarea
                   rows={4}
                   value={jobDescription}
                   onChange={(e) => setJobDescription(e.target.value)}
-                  placeholder="Paste key responsibilities and skills from the job posting..."
+                  placeholder="Paste the role details and skills from the job post..."
                 />
               </label>
 
               <div className="rb-field">
-                <span>User Profile Context Source</span>
+                <span>Profile details source</span>
                 <div className="rb-source-cards">
                   <button
                     type="button"
                     className={contextSource === 'profile' ? 'active' : ''}
                     onClick={() => setContextSource('profile')}
                   >
-                    <strong>SkillBit Profile</strong>
-                    <span>Auto-fill from your saved account profile</span>
+                    <strong>Your SkillBit profile</strong>
+                    <span>Use the details already saved in your profile</span>
                   </button>
                   <button
                     type="button"
@@ -1859,8 +1859,8 @@ export default function ResumeBuilder({
                       setGenError('');
                     }}
                   >
-                    <strong>Upload Resume</strong>
-                    <span>Upload PDF, DOCX, or TXT and tailor it to this role</span>
+                    <strong>Upload a resume</strong>
+                    <span>Upload a PDF, DOCX, or TXT and tailor it for this role</span>
                   </button>
                   <button
                     type="button"
@@ -1870,15 +1870,15 @@ export default function ResumeBuilder({
                       setGenError('');
                     }}
                   >
-                    <strong>Copy &amp; Paste</strong>
-                    <span>Paste raw experience or summary text</span>
+                    <strong>Paste your details</strong>
+                    <span>Add experience, projects, or a short bio</span>
                   </button>
                 </div>
               </div>
 
               {contextSource === 'upload' && (
                 <div className="rb-field">
-                  <span>Upload Existing Resume (.pdf, .docx, .txt)</span>
+                  <span>Upload an existing resume (.pdf, .docx, .txt)</span>
                   <input
                     ref={wizardFileInputRef}
                     type="file"
@@ -1899,12 +1899,12 @@ export default function ResumeBuilder({
                       onClick={() => wizardFileInputRef.current && wizardFileInputRef.current.click()}
                     >
                       <Icon name="upload" size={17} />
-                      <span>{wizardUploadFile ? 'Change File' : 'Choose Resume File'}</span>
+                      <span>{wizardUploadFile ? 'Change file' : 'Choose a file'}</span>
                     </button>
                     <span className="sg-empty-note">
                       {wizardUploadFile
                         ? wizardUploadFile.name
-                        : 'No file selected yet — AI will rewrite it for the target role.'}
+                        : 'No file selected. Your uploaded resume will be tailored to the role.'}
                     </span>
                   </div>
                 </div>
@@ -1912,7 +1912,7 @@ export default function ResumeBuilder({
 
               {contextSource === 'paste' && (
                 <label className="rb-field">
-                  <span>Paste Your Background / Highlights</span>
+                  <span>Your experience and highlights</span>
                   <textarea
                     rows={4}
                     value={pastedContext}
@@ -1939,14 +1939,14 @@ export default function ResumeBuilder({
                   className="rb-dark-btn large"
                   onClick={() => {
                     if (contextSource === 'upload' && !wizardUploadFile) {
-                      setGenError('Please upload a resume file (.pdf, .docx, or .txt) before continuing.');
+                      setGenError('Choose a resume file (.pdf, .docx, or .txt) before continuing.');
                       return;
                     }
                     setGenError('');
                     setWizardStep(2);
                   }}
                 >
-                  <span>Next: Styling Preferences</span>
+                  <span>Next: choose a style</span>
                   <Icon name="arrowRight" size={18} />
                 </button>
               </div>
@@ -1954,12 +1954,12 @@ export default function ResumeBuilder({
           ) : (
             <div key="wizard-step-2" className="rb-wizard-card rb-wizard-step-enter">
               <div className="rb-wizard-head">
-                <h1>Choose template, tone &amp; typography</h1>
-                <p>You can refine every margin, size, and heading color live inside the editor.</p>
+                <h1>Choose your template and type style</h1>
+                <p>You can fine-tune spacing, text size, and heading colors in the editor.</p>
               </div>
 
               <div className="rb-field">
-                <span>Role Template (10 Available)</span>
+                <span>Role template (10 available)</span>
                 <div className="rb-wizard-tpl-grid">
                   {RESUME_TEMPLATES.map(function (tpl) {
                     return (
@@ -1990,7 +1990,7 @@ export default function ResumeBuilder({
 
               <div className="rb-form-grid">
                 <div className="rb-field">
-                  <span>Heading &amp; Subheading Color</span>
+                  <span>Heading color</span>
                   <div className="rb-swatch-row">
                     {RESUME_ACCENT_SWATCHES.map(function (sw) {
                       return (
@@ -2026,14 +2026,14 @@ export default function ResumeBuilder({
                         type="color"
                         value={selectedAccent}
                         onChange={(e) => setSelectedAccent(e.target.value)}
-                        aria-label="Custom heading accent color"
+                        aria-label="Choose a custom heading color"
                       />
                     </label>
                   </div>
                 </div>
 
                 <label className="rb-field">
-                  <span>Primary Font Family</span>
+                  <span>Main font</span>
                   <select
                     value={selectedFont}
                     onChange={(e) => setSelectedFont(e.target.value)}
@@ -2070,7 +2070,7 @@ export default function ResumeBuilder({
                   onClick={handleStartGeneration}
                 >
                   <Icon name="spark" size={18} />
-                  <span>Generate Resume</span>
+                  <span>Build my resume</span>
                 </button>
               </div>
             </div>
@@ -2090,10 +2090,9 @@ export default function ResumeBuilder({
           <div className="rb-gen-pulse">
             <Icon name="spark" size={30} />
           </div>
-          <h2>Crafting your tailored resume...</h2>
+          <h2>Putting your resume together...</h2>
           <p>
-            Aligning experience bullets, structuring ATS-safe headings, and calibrating
-            typography.
+            Shaping your experience, checking key terms, and tidying up the layout.
           </p>
           <div className="rb-gen-bar">
             <div className="rb-gen-fill" style={{ width: genProgress + '%' }} />
@@ -2122,7 +2121,7 @@ export default function ResumeBuilder({
             }}
           >
             <Icon name="arrowLeft" size={16} />
-            <span>All Resumes</span>
+            <span>All resumes</span>
           </button>
 
           <input
@@ -2143,7 +2142,7 @@ export default function ResumeBuilder({
             onClick={() => setReadOnlyPreview(!readOnlyPreview)}
           >
             <Icon name={readOnlyPreview ? 'edit' : 'eye'} size={16} />
-            <span>{readOnlyPreview ? 'Edit Mode' : 'Preview'}</span>
+            <span>{readOnlyPreview ? 'Edit' : 'Preview'}</span>
           </button>
 
           <button
@@ -2193,9 +2192,9 @@ export default function ResumeBuilder({
                             type="button"
                             className="rb-page-overflow-pill"
                             onClick={handleReflowPages}
-                            title="Move overflowing content onto the next page"
+                            title="Move the extra content to the next page"
                           >
-                            Overflow · Split to next page
+                            Overflow · Move to next page
                           </button>
                         )}
                         <span>
@@ -2210,8 +2209,8 @@ export default function ResumeBuilder({
                               e.stopPropagation();
                               handleRemovePage(idx);
                             }}
-                            title={'Delete Page ' + (idx + 1)}
-                            aria-label={'Delete Page ' + (idx + 1)}
+                            title={'Delete page ' + (idx + 1)}
+                            aria-label={'Delete page ' + (idx + 1)}
                           >
                             <svg
                               width="14"
@@ -2275,7 +2274,7 @@ export default function ResumeBuilder({
                   }
                   onClick={handleAddPage}
                 >
-                  <span>+ Add Page</span>
+                  <span>+ Add page</span>
                 </button>
               )}
             </div>
@@ -2287,7 +2286,7 @@ export default function ResumeBuilder({
           <div className="rb-controls-scroll">
             {/* Quick Text Formatting & History */}
             <div className="rb-control-card">
-              <div className="rb-control-title">Text Formatting</div>
+              <div className="rb-control-title">Text formatting</div>
               <div className="rb-btn-row-5">
                 <button
                   type="button"
@@ -2343,7 +2342,7 @@ export default function ResumeBuilder({
                     type="button"
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => adjustSelectedFontSize(-1)}
-                    title="Decrease selected text size"
+                    title="Make selected text smaller"
                   >
                     A−
                   </button>
@@ -2354,7 +2353,7 @@ export default function ResumeBuilder({
                     type="button"
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => adjustSelectedFontSize(1)}
-                    title="Increase selected text size"
+                    title="Make selected text larger"
                   >
                     A+
                   </button>
@@ -2367,7 +2366,7 @@ export default function ResumeBuilder({
                   className="rb-tool-btn"
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => runFormatCommand('justifyLeft')}
-                  title="Align Left"
+                  title="Align left"
                 >
                   <Icon name="alignLeft" size={17} />
                 </button>
@@ -2376,7 +2375,7 @@ export default function ResumeBuilder({
                   className="rb-tool-btn"
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => runFormatCommand('justifyCenter')}
-                  title="Align Center"
+                  title="Align center"
                 >
                   <Icon name="alignCenter" size={17} />
                 </button>
@@ -2385,7 +2384,7 @@ export default function ResumeBuilder({
                   className="rb-tool-btn"
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => runFormatCommand('justifyRight')}
-                  title="Align Right"
+                  title="Align right"
                 >
                   <Icon name="alignRight" size={17} />
                 </button>
@@ -2407,7 +2406,7 @@ export default function ResumeBuilder({
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => runFormatCommand('insertUnorderedList')}
                 >
-                  <span>• Bullet List</span>
+                  <span>• Bulleted list</span>
                 </button>
                 <button
                   type="button"
@@ -2415,7 +2414,7 @@ export default function ResumeBuilder({
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => runFormatCommand('insertOrderedList')}
                 >
-                  <span>1. Numbered</span>
+                  <span>1. Numbered list</span>
                 </button>
               </div>
 
@@ -2443,7 +2442,7 @@ export default function ResumeBuilder({
                   <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
                   <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
                 </svg>
-                <span>{hasActiveLink ? 'Edit Link' : 'Attach Link'}</span>
+                <span>{hasActiveLink ? 'Edit link' : 'Add link'}</span>
               </button>
 
               {linkBarOpen && (
@@ -2462,7 +2461,7 @@ export default function ResumeBuilder({
                         setLinkBarOpen(false);
                       }
                     }}
-                    aria-label="Link URL"
+                    aria-label="Link address"
                   />
                   <div className="rb-link-bar-actions">
                     <button
@@ -2478,7 +2477,7 @@ export default function ResumeBuilder({
                         className="rb-link-unlink-btn"
                         onClick={handleRemoveLink}
                       >
-                        Unlink
+                        Remove link
                       </button>
                     )}
                     <button
@@ -2496,7 +2495,7 @@ export default function ResumeBuilder({
 
             {/* Typography */}
             <div className="rb-control-card">
-              <div className="rb-control-title">Typography &amp; Tone</div>
+              <div className="rb-control-title">Type and color</div>
 
               <label className="rb-mini-field">
                 <span>Font Family</span>
@@ -2519,7 +2518,7 @@ export default function ResumeBuilder({
               </label>
 
               <div className="rb-mini-field" style={{ marginTop: '14px' }}>
-                <span>Text &amp; Heading Color</span>
+                <span>Text and heading color</span>
                 <div className="rb-swatch-row">
                   {RESUME_ACCENT_SWATCHES.map(function (sw) {
                     return (
@@ -2560,18 +2559,18 @@ export default function ResumeBuilder({
                       type="color"
                       value={editorSettings.accentColor}
                       onChange={(e) => applyColorOption(e.target.value)}
-                      aria-label="Custom text and heading color"
+                      aria-label="Choose a custom text or heading color"
                     />
                   </label>
                 </div>
                 <span className="rb-color-hint">
-                  Applies to selected text, or headings if none selected.
+                  Changes the selected text, or headings when nothing is selected.
                 </span>
               </div>
 
               <div style={{ marginTop: '16px' }}>
                 <ThickSlider
-                  label="Font Size"
+                  label="Font size"
                   value={editorSettings.fontSize}
                   min={10}
                   max={17}
@@ -2583,7 +2582,7 @@ export default function ResumeBuilder({
 
               <div style={{ marginTop: '14px' }}>
                 <ThickSlider
-                  label="Line Height"
+                  label="Line height"
                   value={editorSettings.lineHeight}
                   min={1.2}
                   max={2.0}
@@ -2596,7 +2595,7 @@ export default function ResumeBuilder({
 
             {/* Margins & Paragraph Spacing */}
             <div className="rb-control-card">
-              <div className="rb-control-title">Page Layout &amp; Margins</div>
+              <div className="rb-control-title">Page layout and margins</div>
 
               <div className="rb-paper-toggle">
                 <button
@@ -2627,14 +2626,14 @@ export default function ResumeBuilder({
                     disabled={readOnlyPreview}
                     onClick={handleReflowPages}
                   >
-                    <span>Fit &amp; Split Overflowing Pages</span>
+                    <span>Fit content and split pages</span>
                   </button>
                 )}
               </div>
 
               <div style={{ marginTop: '16px' }}>
                 <ThickSlider
-                  label="Horizontal Margins"
+                  label="Side margins"
                   value={editorSettings.marginX}
                   min={20}
                   max={72}
@@ -2646,7 +2645,7 @@ export default function ResumeBuilder({
 
               <div style={{ marginTop: '14px' }}>
                 <ThickSlider
-                  label="Vertical Margins"
+                  label="Top and bottom margins"
                   value={editorSettings.marginY}
                   min={20}
                   max={72}
@@ -2658,7 +2657,7 @@ export default function ResumeBuilder({
 
               <div style={{ marginTop: '14px' }}>
                 <ThickSlider
-                  label="Paragraph Spacing"
+                  label="Paragraph spacing"
                   value={editorSettings.paragraphSpacing}
                   min={2}
                   max={20}

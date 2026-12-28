@@ -16,7 +16,7 @@ export default function Login({ onSuccess, onBack, initialError = '' }) {
     setError('');
 
     if (!email.trim() || !password.trim()) {
-      setError('Please enter your email and password.');
+      setError('Enter your email address and password to continue.');
       return;
     }
 
@@ -46,7 +46,7 @@ export default function Login({ onSuccess, onBack, initialError = '' }) {
         });
       } catch (err) {
         const detail = err.response && err.response.data && err.response.data.detail;
-        setError(detail || 'Could not reach FastAPI backend. Try Demo Mode or start your server.');
+        setError(detail || 'Could not reach the FastAPI server. Start it or switch to Demo Mode.');
       } finally {
         setLoading(false);
       }
@@ -55,7 +55,7 @@ export default function Login({ onSuccess, onBack, initialError = '' }) {
 
     if (mode === 'signup') {
       if (!name.trim()) {
-        setError('Please enter your full name.');
+        setError('Enter your full name to continue.');
         return;
       }
 
@@ -74,7 +74,7 @@ export default function Login({ onSuccess, onBack, initialError = '' }) {
         setMode('otp');
       } catch (err) {
         const detail = err.response && err.response.data && err.response.data.detail;
-        setError(detail || 'Registration failed. Check if the FastAPI backend is running.');
+        setError(detail || 'Could not create your account. Check that the FastAPI server is running and try again.');
       } finally {
         setLoading(false);
       }
@@ -85,7 +85,7 @@ export default function Login({ onSuccess, onBack, initialError = '' }) {
     e.preventDefault();
     setError('');
     if (otp.trim().length < 4) {
-      setError('Enter the 6-digit verification code (any 6 digits work in Demo Mode).');
+      setError('Enter all 6 digits. Any 6 digits work in Demo Mode.');
       return;
     }
 
@@ -111,7 +111,7 @@ export default function Login({ onSuccess, onBack, initialError = '' }) {
       });
     } catch (err) {
       const detail = err.response && err.response.data && err.response.data.detail;
-      setError(detail || 'Invalid or expired OTP code.');
+      setError(detail || 'That code is invalid or has expired. Request a new one and try again.');
     } finally {
       setLoading(false);
     }
@@ -144,11 +144,11 @@ export default function Login({ onSuccess, onBack, initialError = '' }) {
         {mode !== 'otp' ? (
           <>
             <div className="auth-heading">
-              <h2>{mode === 'login' ? 'Welcome back' : 'Create your studio account'}</h2>
+              <h2>{mode === 'login' ? 'Welcome back' : 'Create your SkillBit account'}</h2>
               <p>
                 {mode === 'login'
-                  ? 'Sign in to open your Resume Builder and Skill Gap reports.'
-                  : 'Verify your email with a quick 6-digit code to save your profile.'}
+                  ? 'Sign in to pick up where you left off, build a resume, or check a job match.'
+                  : "We'll send a 6-digit code to verify your email and save your profile."}
               </p>
             </div>
 
@@ -175,7 +175,7 @@ export default function Login({ onSuccess, onBack, initialError = '' }) {
             </button>
 
             <div className="auth-divider">
-              <span>or use email</span>
+              <span>or continue with email</span>
             </div>
 
             <form className="auth-form" onSubmit={handleSubmit}>
@@ -186,13 +186,13 @@ export default function Login({ onSuccess, onBack, initialError = '' }) {
                     type="text"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    placeholder="e.g., Aarav Mehta"
+                    placeholder="e.g. Aarav Mehta"
                   />
                 </label>
               )}
 
               <label className="field-group">
-                <span>Email Address</span>
+                <span>Email address</span>
                 <input
                   type="email"
                   value={email}
@@ -207,7 +207,7 @@ export default function Login({ onSuccess, onBack, initialError = '' }) {
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Enter your password"
+                  placeholder="Your password"
                 />
               </label>
 
@@ -215,10 +215,10 @@ export default function Login({ onSuccess, onBack, initialError = '' }) {
 
               <button type="submit" className="primary-royal-btn" disabled={loading}>
                 {loading
-                  ? 'Please wait...'
+                  ? 'Signing in...'
                   : mode === 'login'
-                  ? 'Sign In & Open Builder'
-                  : 'Send 6-Digit OTP'}
+                  ? 'Sign in'
+                  : 'Send verification code'}
               </button>
             </form>
 
@@ -240,7 +240,7 @@ export default function Login({ onSuccess, onBack, initialError = '' }) {
               )}
               {!isLiveBackendEnabled() && (
                 <span className="auth-mode-note">
-                  Instant Local Mode active
+                  Demo mode is on. Your local session is ready.
                 </span>
               )}
             </div>
@@ -250,13 +250,13 @@ export default function Login({ onSuccess, onBack, initialError = '' }) {
             <div className="auth-heading">
               <h2>Verify your email</h2>
               <p>
-                Enter the 6-digit OTP sent to <strong>{email}</strong>. (In Local Mode, enter any
-                6 digits such as <code>123456</code>.)
+                Enter the 6-digit code sent to <strong>{email}</strong>. In Demo Mode, any 6
+                digits will work (try <code>123456</code>).
               </p>
             </div>
 
             <label className="field-group">
-              <span>6-Digit OTP Code</span>
+              <span>6-digit verification code</span>
               <input
                 type="text"
                 maxLength={6}
@@ -270,7 +270,7 @@ export default function Login({ onSuccess, onBack, initialError = '' }) {
             {error && <div className="form-error">{error}</div>}
 
             <button type="submit" className="primary-royal-btn" disabled={loading}>
-              {loading ? 'Verifying...' : 'Verify & Enter Workspace'}
+              {loading ? 'Checking code...' : 'Verify and continue'}
             </button>
 
             <button
@@ -278,7 +278,7 @@ export default function Login({ onSuccess, onBack, initialError = '' }) {
               className="ghost-pill-btn full-width"
               onClick={() => setMode('signup')}
             >
-              Change Email
+              Use a different email
             </button>
           </form>
         )}

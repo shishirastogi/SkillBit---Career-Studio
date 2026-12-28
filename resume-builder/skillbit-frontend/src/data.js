@@ -3,7 +3,7 @@ export const RESUME_TEMPLATES = [
     id: 'software-it',
     name: 'Software & IT',
     category: 'Software & IT',
-    tagline: "Jake's / FAANG single-column format built for maximum ATS clarity",
+    tagline: "A clean, single-column layout inspired by top tech resumes. Easy for people and ATS to scan.",
     sampleRole: 'Senior Software Engineer',
     defaultFont: "'Inter', sans-serif",
     defaultAccent: '#181A1F',
@@ -24,7 +24,7 @@ export const RESUME_TEMPLATES = [
     id: 'graphic-design',
     name: 'Graphic Design',
     category: 'Graphic Design',
-    tagline: 'Editorial typography hierarchy with bold accent bar and portfolio focus',
+    tagline: 'Strong typography, a bold accent, and plenty of room for your portfolio work.',
     sampleRole: 'Senior Brand & Visual Designer',
     defaultFont: "'Bricolage Grotesque', sans-serif",
     defaultAccent: '#2B2F36',
@@ -45,7 +45,7 @@ export const RESUME_TEMPLATES = [
     id: 'management',
     name: 'Management',
     category: 'Management',
-    tagline: 'Executive consulting layout with framed header and KPI leadership focus',
+    tagline: 'A polished leadership layout that puts results, strategy, and team impact up front.',
     sampleRole: 'Director of Operations',
     defaultFont: "'Merriweather', serif",
     defaultAccent: '#1F242D',
@@ -66,7 +66,7 @@ export const RESUME_TEMPLATES = [
     id: 'product-design',
     name: 'Product Design',
     category: 'Product Design',
-    tagline: 'Clean UX case-study structure placing portfolio work and craft up front',
+    tagline: 'A case-study-first layout for showing your process, product thinking, and design craft.',
     sampleRole: 'Staff Product Designer',
     defaultFont: "'Manrope', sans-serif",
     defaultAccent: '#373B44',
@@ -87,7 +87,7 @@ export const RESUME_TEMPLATES = [
     id: 'engineering',
     name: 'Engineering',
     category: 'Engineering',
-    tagline: 'Structured spec-sheet hierarchy with crisp tinted section bands',
+    tagline: 'A structured layout with clear sections for technical skills, projects, and results.',
     sampleRole: 'Mechanical Systems Engineer',
     defaultFont: "'IBM Plex Sans', sans-serif",
     defaultAccent: '#181A1F',
@@ -106,9 +106,9 @@ export const RESUME_TEMPLATES = [
   },
   {
     id: 'marketing',
-    name: 'Marketing & Comms',
+    name: 'Marketing & Communications',
     category: 'Marketing',
-    tagline: 'Modern growth format highlighting campaign ROI, CAC/LTV, and channels',
+    tagline: 'A modern marketing layout focused on campaign results, growth metrics, and channels.',
     sampleRole: 'Growth Marketing Manager',
     defaultFont: "'DM Sans', sans-serif",
     defaultAccent: '#4A1F2B',
@@ -129,7 +129,7 @@ export const RESUME_TEMPLATES = [
     id: 'finance',
     name: 'Finance & Accounting',
     category: 'Finance',
-    tagline: 'Wall Street / Harvard MCS classic serif with disciplined alignment',
+    tagline: 'A classic, serif-led layout with crisp alignment and room for the numbers that matter.',
     sampleRole: 'Financial Analyst, CFA',
     defaultFont: "'EB Garamond', serif",
     defaultAccent: '#181A1F',
@@ -150,7 +150,7 @@ export const RESUME_TEMPLATES = [
     id: 'data-analytics',
     name: 'Data & Analytics',
     category: 'Data & Analytics',
-    tagline: 'Quant-first technical layout foregrounding pipelines, SQL, and ML impact',
+    tagline: 'A data-focused layout that brings your tools, pipelines, analysis, and results forward.',
     sampleRole: 'Senior Data Analyst',
     defaultFont: "'Source Sans 3', sans-serif",
     defaultAccent: '#1F3A32',
@@ -171,7 +171,7 @@ export const RESUME_TEMPLATES = [
     id: 'healthcare-edu',
     name: 'Healthcare & Education',
     category: 'Healthcare / Edu',
-    tagline: 'Credential-first compliance layout with active licenses pinned at top',
+    tagline: 'A credential-first layout that makes licenses, training, and clinical experience easy to find.',
     sampleRole: 'Registered Nurse (BSN, RN)',
     defaultFont: "'Lora', serif",
     defaultAccent: '#1F3A32',
@@ -192,7 +192,7 @@ export const RESUME_TEMPLATES = [
     id: 'entry-level',
     name: 'General & Entry-Level',
     category: 'Entry-Level',
-    tagline: 'Harvard new-grad layout placing education and capstone projects first',
+    tagline: 'A straightforward early-career layout that leads with education, projects, and practical skills.',
     sampleRole: 'Associate Software Engineer',
     defaultFont: "'Plus Jakarta Sans', sans-serif",
     defaultAccent: '#181A1F',
@@ -232,8 +232,8 @@ export const TEMPLATE_PREVIEWS = {
         org: 'CloudScale Inc.',
         meta: '2023 – Present',
         bullets: [
-          'Reduced API p99 latency by 44% across 18M daily requests via Redis pipelining.',
-          'Led migration of billing pipeline to idempotent workers, cutting incidents by 70%.'
+          'Cut API p99 latency by 44% across 18 million daily requests by optimizing Redis pipelining.',
+          'Moved the billing pipeline to idempotent workers, reducing incidents by 70%.'
         ]
       },
       {
@@ -242,7 +242,7 @@ export const TEMPLATE_PREVIEWS = {
         role: 'EdgeTrace Profiler',
         org: 'Go, OpenTelemetry',
         meta: 'Open Source',
-        bullets: ['Built distributed trace visualizer adopted by 1,200+ GitHub stars.']
+        bullets: ['Built a distributed trace visualizer that earned more than 1,200 GitHub stars.']
       },
       {
         title: 'EDUCATION',
@@ -261,7 +261,7 @@ export const TEMPLATE_PREVIEWS = {
       {
         title: 'PROFILE',
         type: 'text',
-        body: 'Editorial and identity designer crafting print systems, brand worlds, and high-converting digital campaigns for consumer brands.'
+        body: 'Editorial and identity designer creating print systems, brand identities, and digital campaigns for consumer brands.'
       },
       {
         title: 'SELECTED PROJECTS',
@@ -270,7 +270,7 @@ export const TEMPLATE_PREVIEWS = {
         org: 'Identity, Packaging, Type System',
         meta: '2025',
         bullets: [
-          'Redesigned 14 SKU packaging lines, lifting retail shelf sell-through by 31%.'
+          'Redesigned packaging across 14 SKUs, increasing retail sell-through by 31%.'
         ]
       },
       {
@@ -280,7 +280,7 @@ export const TEMPLATE_PREVIEWS = {
         org: 'Atelier North',
         meta: '2022 – Present',
         bullets: [
-          'Directed typography and campaign art across 20+ product launches and lookbooks.'
+          'Led typography and campaign art for more than 20 product launches and lookbooks.'
         ]
       },
       {
@@ -298,7 +298,7 @@ export const TEMPLATE_PREVIEWS = {
       {
         title: 'EXECUTIVE SUMMARY',
         type: 'text',
-        body: 'Strategic operations leader managing $28M P&L and 45-person cross-functional teams across SaaS delivery, procurement, and revenue operations.'
+        body: 'Operations leader responsible for a $28M P&L and a 45-person team across SaaS delivery, procurement, and revenue operations.'
       },
       {
         title: 'LEADERSHIP EXPERIENCE',
@@ -307,8 +307,8 @@ export const TEMPLATE_PREVIEWS = {
         org: 'Meridian Logistics Group',
         meta: '2021 – Present',
         bullets: [
-          'Expanded gross margin by 620 bps ($4.1M annualized) via vendor consolidation.',
-          'Scaled regional hub SLA adherence from 86% to 98.4% in 3 quarters.'
+          'Improved gross margin by 620 basis points ($4.1M annualized) through vendor consolidation.',
+          'Raised regional hub SLA performance from 86% to 98.4% in three quarters.'
         ]
       },
       {
@@ -333,7 +333,7 @@ export const TEMPLATE_PREVIEWS = {
       {
         title: 'SUMMARY',
         type: 'text',
-        body: 'Systems-minded UX/UI designer partnering with product and engineering to ship accessible SaaS workflows and cohesive multi-brand design systems.'
+        body: 'UX/UI designer working with product and engineering teams to build accessible SaaS workflows and consistent design systems.'
       },
       {
         title: 'SELECTED CASE STUDIES',
@@ -342,7 +342,7 @@ export const TEMPLATE_PREVIEWS = {
         org: 'Figma, Usability Testing',
         meta: '+19% Conv.',
         bullets: [
-          'Cut checkout drop-off by 19% across 600K monthly sessions through progressive steps.'
+          'Reduced checkout drop-off by 19% across 600,000 monthly sessions with a simpler, step-by-step flow.'
         ]
       },
       {
@@ -352,7 +352,7 @@ export const TEMPLATE_PREVIEWS = {
         org: 'Linearity Labs',
         meta: '2022 – Present',
         bullets: [
-          'Owned 180+ WCAG AA components adopted across 5 web and mobile squads.'
+          'Built and maintained more than 180 WCAG AA components used by five web and mobile teams.'
         ]
       },
       {
@@ -382,8 +382,8 @@ export const TEMPLATE_PREVIEWS = {
         org: 'Apex Industrial Robotics',
         meta: '2021 – Present',
         bullets: [
-          'Redesigned actuator housing reducing assembly mass by 22% and unit BOM by $38.',
-          'Authored validation test protocols cutting prototype failure rate by 35%.'
+          'Redesigned an actuator housing, reducing assembly weight by 22% and unit bill of materials cost by $38.',
+          'Created validation test protocols that reduced prototype failures by 35%.'
         ]
       },
       {
@@ -392,7 +392,7 @@ export const TEMPLATE_PREVIEWS = {
         role: 'Thermal Cooling Manifold',
         org: 'ANSYS CFD, CNC 6061',
         meta: '2024',
-        bullets: ['Lowered peak junction temperatures by 14°C under continuous 450W load.']
+        bullets: ['Reduced peak junction temperatures by 14°C under a continuous 450W load.']
       },
       {
         title: 'EDUCATION',
@@ -411,7 +411,7 @@ export const TEMPLATE_PREVIEWS = {
       {
         title: 'BRAND & GROWTH SUMMARY',
         type: 'text',
-        body: 'Full-funnel demand generation leader driving profitable B2B SaaS growth across paid acquisition, lifecycle email, SEO, and product-led content.'
+        body: 'B2B SaaS growth marketer focused on profitable acquisition through paid campaigns, lifecycle email, SEO, and product-led content.'
       },
       {
         title: 'EXPERIENCE',
@@ -420,8 +420,8 @@ export const TEMPLATE_PREVIEWS = {
         org: 'FlowStack SaaS',
         meta: '2022 – Present',
         bullets: [
-          'Scaled qualified pipeline 2.8x ($6.4M ARR) while lowering blended CAC by 27%.',
-          'Launched SEO content hub growing organic signups from 9K to 42K/month.'
+          'Grew the qualified pipeline 2.8x to $6.4M ARR while reducing blended CAC by 27%.',
+          'Launched an SEO content hub that grew organic signups from 9,000 to 42,000 per month.'
         ]
       },
       {
@@ -430,7 +430,7 @@ export const TEMPLATE_PREVIEWS = {
         role: 'Annual Benchmark Report',
         org: 'Content + PR + Paid Social',
         meta: '4.3x ROAS',
-        bullets: ['Generated 3,800 MQLs and earned backlinks from 45 industry publications.']
+        bullets: ['Generated 3,800 marketing-qualified leads and earned backlinks from 45 industry publications.']
       },
       {
         title: 'MARKETING STACK',
@@ -451,8 +451,8 @@ export const TEMPLATE_PREVIEWS = {
         org: 'Summit Capital Partners',
         meta: '2022 – Present',
         bullets: [
-          'Built 3-statement LBO and DCF models supporting $420M in middle-market acquisitions.',
-          'Automated monthly variance deck in Excel VBA/SQL, saving 18 analyst hours per cycle.'
+          'Built three-statement, LBO, and DCF models for $420M in middle-market acquisitions.',
+          'Automated the monthly variance report with Excel VBA and SQL, saving 18 analyst hours each cycle.'
         ]
       },
       {
@@ -496,8 +496,8 @@ export const TEMPLATE_PREVIEWS = {
         org: 'Northstar Commerce',
         meta: '2022 – Present',
         bullets: [
-          'Built automated churn-propensity model saving $1.9M in annual recurring revenue.',
-          'Standardized 35 dbt KPI models powering executive Looker dashboards company-wide.'
+          'Built an automated churn prediction model that helped protect $1.9M in annual recurring revenue.',
+          'Standardized 35 dbt KPI models used in executive Looker dashboards across the company.'
         ]
       },
       {
@@ -506,7 +506,7 @@ export const TEMPLATE_PREVIEWS = {
         role: 'Demand Forecasting Engine',
         org: 'Python, Prophet, Airflow',
         meta: '-18% MAPE',
-        bullets: ['Cut inventory stockouts by 18% across 14 regional fulfillment centers.']
+        bullets: ['Reduced inventory stockouts by 18% across 14 regional fulfillment centers.']
       },
       {
         title: 'EDUCATION',
@@ -533,7 +533,7 @@ export const TEMPLATE_PREVIEWS = {
       {
         title: 'SUMMARY',
         type: 'text',
-        body: 'Compassionate acute care RN with 5+ years managing high-acuity ICU patients, mentoring new graduate nurses, and driving infection-control compliance.'
+        body: 'Acute care RN with more than five years of ICU experience, new-nurse mentoring, and infection-control work.'
       },
       {
         title: 'CLINICAL EXPERIENCE',
@@ -542,8 +542,8 @@ export const TEMPLATE_PREVIEWS = {
         org: 'Harborview Medical Center',
         meta: '2021 – Present',
         bullets: [
-          'Coordinated care for 24-bed unit maintaining 96% patient satisfaction scores.',
-          'Led bedside handoff protocol reducing medication variance events by 32%.'
+          'Coordinated care across a 24-bed unit while maintaining a 96% patient satisfaction score.',
+          'Introduced a bedside handoff process that reduced medication variance events by 32%.'
         ]
       },
       {
@@ -574,7 +574,7 @@ export const TEMPLATE_PREVIEWS = {
         org: 'React, FastAPI, PostgreSQL',
         meta: '2025',
         bullets: [
-          'Built resume matcher and interview scheduler used by 850+ graduating seniors.'
+          'Built a resume matcher and interview scheduler used by more than 850 graduating students.'
         ]
       },
       {
@@ -588,7 +588,7 @@ export const TEMPLATE_PREVIEWS = {
         role: 'Software Engineering Intern',
         org: 'NovaTech Solutions',
         meta: 'Summer 2025',
-        bullets: ['Shipped automated CSV reporting service cutting manual QA checks by 60%.']
+        bullets: ['Delivered an automated CSV reporting tool that cut manual QA checks by 60%.']
       }
     ]
   }
@@ -1219,7 +1219,7 @@ export const LEARNING_TIPS = {
   }
 };
 
-export const SAMPLE_JOB_DESCRIPTION = `Senior Frontend & Full-Stack Engineer — Product Platform
+export const SAMPLE_JOB_DESCRIPTION = `Senior Frontend / Full-Stack Engineer - Product Platform
 
 Required Qualifications:
 - Strong proficiency in React, TypeScript, JavaScript, and HTML/CSS

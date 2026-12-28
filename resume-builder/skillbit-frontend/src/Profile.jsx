@@ -57,11 +57,11 @@ export default function Profile({
   function handleAddExperience() {
     const item = {
       id: 'exp-' + Date.now(),
-      role: 'New Role Title',
-      company: 'Company Name',
+      role: 'Your role',
+      company: 'Company name',
       period: '2026 – Present',
       location: 'Remote',
-      bullets: ['Describe your key measurable contribution here.']
+      bullets: ['What did you improve, build, or make easier? Add a result if you can.']
     };
     setProfile({ ...profile, experience: [item, ...experience] });
   }
@@ -86,8 +86,8 @@ export default function Profile({
   function handleAddEducation() {
     const item = {
       id: 'edu-' + Date.now(),
-      degree: 'Degree / Program',
-      institution: 'University or Institute',
+      degree: 'Degree or program',
+      institution: 'University or institute',
       period: '2022 – 2026',
       details: 'GPA, honors, or relevant coursework'
     };
@@ -116,7 +116,7 @@ export default function Profile({
       id: 'proj-' + Date.now(),
       name: 'New Project',
       tech: 'React, FastAPI',
-      description: 'Short summary of what you built and its impact.'
+      description: 'What did you build, how did you build it, and what changed because of it?'
     };
     setProfile({ ...profile, projects: [item, ...projects] });
   }
@@ -141,8 +141,8 @@ export default function Profile({
   function handleAddCertification() {
     const item = {
       id: 'cert-' + Date.now(),
-      name: 'Certification or License Name',
-      issuer: 'Issuing Organization',
+      name: 'Certification or license name',
+      issuer: 'Issuing organization',
       year: '2026'
     };
     setProfile({ ...profile, certifications: [item, ...certifications] });
@@ -171,7 +171,7 @@ export default function Profile({
       title: 'Award or Recognition',
       issuer: 'Organization / Event',
       year: '2026',
-      description: 'What earned this recognition and measurable impact.'
+      description: 'What did you do to earn it? Add the result or impact.'
     };
     setProfile({ ...profile, achievements: [item, ...achievements] });
   }
@@ -222,10 +222,10 @@ export default function Profile({
   function handleAddVolunteering() {
     const item = {
       id: 'vol-' + Date.now(),
-      role: 'Volunteer Role',
-      organization: 'Organization or Club',
+      role: 'Volunteer role',
+      organization: 'Organization or club',
       period: '2025 – Present',
-      description: 'Key initiative led or community impact delivered.'
+      description: 'What did you lead, support, or help improve?'
     };
     setProfile({ ...profile, volunteering: [item, ...volunteering] });
   }
@@ -250,8 +250,8 @@ export default function Profile({
   function handleAddPublication() {
     const item = {
       id: 'pub-' + Date.now(),
-      title: 'Paper, Article, or Research Title',
-      venue: 'Journal / Conference / Platform',
+      title: 'Paper, article, or research title',
+      venue: 'Journal, conference, or platform',
       year: '2026',
       url: ''
     };
@@ -278,7 +278,7 @@ export default function Profile({
   async function handleSaveBanner() {
     setErrorMsg('');
     if (!isLiveBackendEnabled()) {
-      setSavedNotice('Profile synced with Resume Builder & Skill Gap');
+      setSavedNotice('Profile is ready to use in Resume Builder and Job Match.');
       setTimeout(() => setSavedNotice(''), 2400);
       return;
     }
@@ -289,11 +289,11 @@ export default function Profile({
       if (res.data) {
         setProfile(res.data);
       }
-      setSavedNotice('Profile saved to your account');
+      setSavedNotice('Profile saved.');
       setTimeout(() => setSavedNotice(''), 2400);
     } catch (err) {
       const detail = err.response && err.response.data && err.response.data.detail;
-      setErrorMsg(detail || 'Failed to save profile.');
+      setErrorMsg(detail || 'Could not save your profile. Please try again.');
     } finally {
       setSaving(false);
     }
@@ -303,10 +303,10 @@ export default function Profile({
     <div className="pf-workspace">
       <div className="page-header">
         <div>
-          <h1>User Profile</h1>
+          <h1>Career Profile</h1>
           <p>
-            Your master career record. Every update feeds directly into AI Resume Builder and Job
-            Analysis.
+            Your career details, all in one place. Reuse them in your resumes and job match
+            reports.
           </p>
         </div>
 
@@ -320,7 +320,7 @@ export default function Profile({
             disabled={saving}
           >
             <Icon name="check" size={17} />
-            <span>{saving ? 'Saving...' : 'Save Profile'}</span>
+            <span>{saving ? 'Saving...' : 'Save profile'}</span>
           </button>
         </div>
       </div>
@@ -339,7 +339,7 @@ export default function Profile({
               />
             </label>
             <label className="sg-field">
-              <span>Headline / Target Role</span>
+              <span>Headline or target role</span>
               <input
                 type="text"
                 value={profile.headline || ''}
@@ -371,11 +371,11 @@ export default function Profile({
               />
             </label>
             <label className="sg-field">
-              <span>Portfolio Website</span>
+              <span>Portfolio website</span>
               <input
                 type="text"
                 value={profile.website || ''}
-                placeholder="yoursite.com"
+                placeholder="yourportfolio.com"
                 onChange={(e) => updateField('website', e.target.value)}
               />
             </label>
@@ -384,7 +384,7 @@ export default function Profile({
               <input
                 type="text"
                 value={profile.linkedin || ''}
-                placeholder="linkedin.com/in/yourhandle"
+                placeholder="linkedin.com/in/yourname"
                 onChange={(e) => updateField('linkedin', e.target.value)}
               />
             </label>
@@ -393,7 +393,7 @@ export default function Profile({
               <input
                 type="text"
                 value={profile.github || ''}
-                placeholder="github.com/yourhandle"
+                placeholder="github.com/yourname"
                 onChange={(e) => updateField('github', e.target.value)}
               />
             </label>
@@ -417,7 +417,7 @@ export default function Profile({
               type="text"
               value={newSkill}
               onChange={(e) => setNewSkill(e.target.value)}
-              placeholder="Add a skill (e.g., Docker, GraphQL, Figma)..."
+              placeholder="Add a skill (e.g. Docker, GraphQL, Figma)..."
             />
             <button type="submit" className="primary-royal-btn compact">
               Add
@@ -454,7 +454,8 @@ export default function Profile({
           <div className="pf-stack">
             {experience.length === 0 ? (
               <p className="sg-empty-note pf-empty-note">
-                No work experience added yet. Include full-time roles, internships, or freelance work.
+                No experience added yet. Add a job, internship, or freelance project when you are
+                ready.
               </p>
             ) : (
               experience.map(function (exp) {
@@ -496,7 +497,7 @@ export default function Profile({
                     </div>
 
                     <label className="sg-field" style={{ marginTop: '10px' }}>
-                      <span>Impact Bullets (one per line)</span>
+                      <span>Key contributions (one per line)</span>
                       <textarea
                         rows={3}
                         value={(exp.bullets || []).join('\n')}
@@ -538,7 +539,8 @@ export default function Profile({
           <div className="pf-stack">
             {education.length === 0 ? (
               <p className="sg-empty-note pf-empty-note">
-                No education added yet. Add your degrees, diplomas, GPA, and relevant coursework.
+                No education added yet. Add your degree, institution, and any relevant coursework
+                or honors.
               </p>
             ) : (
               education.map(function (edu) {
@@ -546,7 +548,7 @@ export default function Profile({
                   <div key={edu.id} className="pf-subcard">
                     <div className="pf-two-col">
                       <label className="sg-field">
-                        <span>Degree / Program</span>
+                        <span>Degree or program</span>
                         <input
                           type="text"
                           value={edu.degree}
@@ -607,7 +609,7 @@ export default function Profile({
           <div className="pf-stack">
             {projects.length === 0 ? (
               <p className="sg-empty-note pf-empty-note">
-                No projects added yet. Showcase case studies, apps, or portfolio builds.
+                No projects yet. Add an app, case study, or anything you are proud to show.
               </p>
             ) : (
               projects.map(function (proj) {
@@ -615,7 +617,7 @@ export default function Profile({
                   <div key={proj.id} className="pf-subcard">
                     <div className="pf-two-col">
                       <label className="sg-field">
-                        <span>Project Name</span>
+                        <span>Project name</span>
                         <input
                           type="text"
                           value={proj.name}
@@ -623,7 +625,7 @@ export default function Profile({
                         />
                       </label>
                       <label className="sg-field">
-                        <span>Tech Stack / Tools</span>
+                        <span>Tech stack or tools</span>
                         <input
                           type="text"
                           value={proj.tech}
@@ -669,7 +671,8 @@ export default function Profile({
           <div className="pf-stack">
             {certifications.length === 0 ? (
               <p className="sg-empty-note pf-empty-note">
-                No certifications added yet. Add AWS, CFA, RN, PMP, or course certificates.
+                No certifications yet. Add professional licenses, industry certificates, or course
+                credentials.
               </p>
             ) : (
               certifications.map(function (cert) {
@@ -677,7 +680,7 @@ export default function Profile({
                   <div key={cert.id} className="pf-subcard">
                     <div className="pf-three-col">
                       <label className="sg-field">
-                        <span>Certification / License</span>
+                        <span>Certification or license</span>
                         <input
                           type="text"
                           value={cert.name}
@@ -685,7 +688,7 @@ export default function Profile({
                         />
                       </label>
                       <label className="sg-field">
-                        <span>Issuer</span>
+                        <span>Issued by</span>
                         <input
                           type="text"
                           value={cert.issuer || ''}
@@ -731,7 +734,7 @@ export default function Profile({
           <div className="pf-stack">
             {achievements.length === 0 ? (
               <p className="sg-empty-note pf-empty-note">
-                Add hackathons, scholarships, sales clubs, rankings, or workplace awards.
+                Add hackathons, scholarships, competition results, or recognition at work.
               </p>
             ) : (
               achievements.map(function (ach) {
@@ -747,7 +750,7 @@ export default function Profile({
                         />
                       </label>
                       <label className="sg-field">
-                        <span>Issuer / Event</span>
+                        <span>Organization or event</span>
                         <input
                           type="text"
                           value={ach.issuer || ''}
@@ -802,7 +805,7 @@ export default function Profile({
           <div className="pf-stack">
             {languages.length === 0 ? (
               <p className="sg-empty-note pf-empty-note">
-                List spoken languages and proficiency levels (e.g., English — Fluent).
+                Add the languages you speak and your comfort level in each.
               </p>
             ) : (
               languages.map(function (lang) {
@@ -814,7 +817,7 @@ export default function Profile({
                         <input
                           type="text"
                           value={lang.name}
-                          placeholder="English, Spanish, Hindi..."
+                          placeholder="e.g. English, Hindi, Spanish"
                           onChange={(e) => updateLanguage(lang.id, 'name', e.target.value)}
                         />
                       </label>
@@ -863,7 +866,7 @@ export default function Profile({
           <div className="pf-stack">
             {volunteering.length === 0 ? (
               <p className="sg-empty-note pf-empty-note">
-                Highlight clubs, mentorship, NGO work, or community leadership roles.
+                Add club roles, mentoring, volunteering, or community work.
               </p>
             ) : (
               volunteering.map(function (vol) {
@@ -899,7 +902,7 @@ export default function Profile({
                     </div>
 
                     <label className="sg-field" style={{ marginTop: '10px' }}>
-                      <span>Impact / Responsibilities</span>
+                      <span>What you did and the impact</span>
                       <textarea
                         rows={2}
                         value={vol.description || ''}
@@ -935,7 +938,7 @@ export default function Profile({
           <div className="pf-stack">
             {publications.length === 0 ? (
               <p className="sg-empty-note pf-empty-note">
-                Add papers, technical articles, case studies, or conference talks.
+                Add research papers, articles, case studies, or talks you have given.
               </p>
             ) : (
               publications.map(function (pub) {
@@ -951,7 +954,7 @@ export default function Profile({
                         />
                       </label>
                       <label className="sg-field">
-                        <span>Journal / Conference / Platform</span>
+                        <span>Journal, conference, or platform</span>
                         <input
                           type="text"
                           value={pub.venue || ''}
@@ -1007,10 +1010,10 @@ export default function Profile({
 
           <div className="pf-stack">
             {loadingWorkspace ? (
-              <p className="sg-empty-note pf-empty-note">Loading saved resumes...</p>
+              <p className="sg-empty-note pf-empty-note">Loading your resumes...</p>
             ) : resumes.length === 0 ? (
               <p className="sg-empty-note pf-empty-note">
-                No saved resumes yet. Create or upload one in Resume Builder.
+                No saved resumes yet. Create one or upload an existing file in Resume Builder.
               </p>
             ) : (
               resumes.map(function (item) {

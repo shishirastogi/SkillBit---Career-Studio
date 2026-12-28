@@ -9,25 +9,25 @@ const TICKER_CATEGORIES = [
   'Management',
   'Engineering',
   'Finance & Accounting',
-  'Marketing & Comms',
-  'Healthcare & Edu',
+  'Marketing & Communications',
+  'Healthcare & Education',
   'Entry-Level'
 ];
 
 const AI_STEPS = [
   {
     key: 'experience',
-    label: 'AI tailored for Stripe · Impact verb boosted',
+    label: 'Tailored for Stripe · Stronger action verbs',
     cursorClass: 'step-0'
   },
   {
     key: 'skills',
-    label: '3 required skills matched · +18% score',
+    label: '3 key skills matched · Score up 18%',
     cursorClass: 'step-1'
   },
   {
     key: 'projects',
-    label: 'ATS keywords aligned · Clean PDF layout',
+    label: 'Keywords aligned · Clean PDF layout',
     cursorClass: 'step-2'
   }
 ];
@@ -156,21 +156,21 @@ export default function Hero({ isLoggedIn, onPrimaryCta }) {
         <div className="hero-copy">
           <div className="hero-pill">
             <span className="hero-pill-dot" />
-            <span>AI Resume Studio &amp; Skill Gap Engine</span>
+            <span>Resumes, without the guesswork</span>
           </div>
 
           <h1 className="hero-title">
-            Craft sharp resumes that pass every <em>screen.</em>
+            Make your next resume your best <em>first impression.</em>
           </h1>
 
           <p className="hero-subtitle">
-            Build tailored, recruiter-ready resumes in a calm neutral workspace, benchmark your
-            skills against real job descriptions, and export crisp PDFs in seconds.
+            Build a resume for the role you want, compare your skills with real job posts, and
+            export a clean PDF. Less formatting. More forward motion.
           </p>
 
           <div className="hero-actions">
             <button type="button" className="hero-cta-btn" onClick={onPrimaryCta}>
-              <span>{isLoggedIn ? 'Open Resume Builder' : 'Start Building Free'}</span>
+              <span>{isLoggedIn ? 'Open Resume Builder' : 'Build My Resume'}</span>
               <span className="hero-cta-icon">
                 <Icon name="arrowRight" size={20} />
               </span>
@@ -185,12 +185,12 @@ export default function Hero({ isLoggedIn, onPrimaryCta }) {
             <div className="hero-metric-divider" />
             <div className="hero-metric">
               <strong>68+</strong>
-              <span>Tracked Skills</span>
+              <span>Skills Tracked</span>
             </div>
             <div className="hero-metric-divider" />
             <div className="hero-metric">
               <strong>1-Click</strong>
-              <span>Crisp PDF Export</span>
+              <span>PDF Export</span>
             </div>
           </div>
         </div>
@@ -206,8 +206,8 @@ export default function Hero({ isLoggedIn, onPrimaryCta }) {
             <div className="hero-resume-card">
               <div className="hrc-top">
                 <div>
-                  <div className="hrc-name">Software Engineer Resume</div>
-                  <div className="hrc-role">Product Systems · Tailored for Stripe</div>
+                  <div className="hrc-name">Frontend Engineer Resume</div>
+                  <div className="hrc-role">Product Engineering · Tailored for Stripe</div>
                 </div>
                 <div className="hrc-monogram">CV</div>
               </div>
@@ -222,7 +222,7 @@ export default function Hero({ isLoggedIn, onPrimaryCta }) {
                     (activeStep === 0 ? 'ai-active' : '')
                   }
                 >
-                  Lumen Web Labs — Frontend Engineer
+                  Lumen Web Labs | Frontend Engineer
                 </div>
                 <div className="hrc-line w-92" />
                 <div className="hrc-line w-80" />
@@ -249,7 +249,7 @@ export default function Hero({ isLoggedIn, onPrimaryCta }) {
                     (activeStep === 2 ? 'ai-active' : '')
                   }
                 >
-                  SkillBit Career Suite
+                  SkillBit Career Toolkit
                 </div>
                 <div className="hrc-line w-86" />
                 <div className="hrc-line w-64" />
@@ -276,29 +276,29 @@ export default function Hero({ isLoggedIn, onPrimaryCta }) {
               </div>
               <div className="hero-lens-copy">
                 <strong>ATS Match</strong>
-                <span>12 of 13 required skills</span>
+                <span>12 of 13 key skills found</span>
               </div>
             </div>
 
-            {/* Outer-Orbit Dark Glass Badge 2: AI Keyword Lens */}
+            {/* Outer-Orbit Dark Glass Badge 2: Keyword Check */}
             <div className="hero-lens hero-lens-ai">
               <div className="hero-lens-badge">
                 <Icon name="spark" size={16} />
               </div>
               <div className="hero-lens-copy">
-                <strong>AI Keyword Lens</strong>
-                <span>Tailored for Stripe · React &amp; SQL</span>
+                <strong>Keyword Check</strong>
+                <span>Stripe role · React &amp; SQL</span>
               </div>
             </div>
 
-            {/* Outer-Orbit Dark Glass Badge 3: ATS-Ready PDF */}
+            {/* Outer-Orbit Dark Glass Badge 3: ATS-Friendly PDF */}
             <div className="hero-lens hero-lens-pdf">
               <div className="hero-lens-badge pdf">
                 <Icon name="check" size={16} />
               </div>
               <div className="hero-lens-copy">
-                <strong>ATS-Ready PDF</strong>
-                <span>Selectable text · Zero bloat</span>
+                <strong>ATS-Friendly PDF</strong>
+                <span>Selectable text · No clutter</span>
               </div>
             </div>
           </div>

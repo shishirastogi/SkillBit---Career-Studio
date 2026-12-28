@@ -8,7 +8,7 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
   const [stage, setStage] = useState('input');
   const [sourceType, setSourceType] = useState('profile'); // 'profile' | 'resume'
   const [selectedResumeId, setSelectedResumeId] = useState(resumes[0] ? resumes[0].id : '');
-  const [jobTitle, setJobTitle] = useState('Senior Frontend & Full-Stack Engineer');
+  const [jobTitle, setJobTitle] = useState('Senior Frontend / Full-Stack Engineer');
   const [jobDescription, setJobDescription] = useState(SAMPLE_JOB_DESCRIPTION);
   const [activeReport, setActiveReport] = useState(reports[0] || null);
   const [uploadedFile, setUploadedFile] = useState(null);
@@ -100,11 +100,11 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
   async function runSkillGapAnalysis() {
     setErrorMsg('');
     if (!jobDescription.trim()) {
-      setErrorMsg('Please paste a job description first.');
+      setErrorMsg('Add the job description before running the analysis.');
       return;
     }
     if (sourceType === 'resume' && !uploadedFile && !selectedResumeId) {
-      setErrorMsg('Please select a saved resume or choose another source.');
+      setErrorMsg('Choose a saved resume or select a different source.');
       return;
     }
 
@@ -150,7 +150,7 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
         clearInterval(timerRef.current);
         timerRef.current = null;
         const detail = err.response && err.response.data && err.response.data.detail;
-        setErrorMsg(detail || 'Skill gap analysis failed. Check backend logs and try again.');
+        setErrorMsg(detail || 'The analysis could not be completed. Check the backend logs and try again.');
         setStage('input');
       }
       return;
@@ -280,13 +280,13 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
     }, 1150);
   }
 
-  let statusText = 'Reading your candidate details...';
+  let statusText = 'Reading your resume and profile...';
   if (progress >= 80) {
-    statusText = 'Finalizing your personalized match report...';
+    statusText = 'Finishing your match report...';
   } else if (progress >= 55) {
-    statusText = 'Building learning & project recommendations...';
+    statusText = 'Finding useful projects and learning steps...';
   } else if (progress >= 30) {
-    statusText = 'Comparing required & preferred skills with AI...';
+    statusText = 'Comparing your skills with the job requirements...';
   }
 
   const scoreVal = activeReport ? activeReport.score : 0;
@@ -303,23 +303,22 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
           <div className="sg-stage-top">
             <div className="page-header" style={{ marginBottom: 0 }}>
               <div>
-                <h1>Job Analysis &amp; Skill Matching</h1>
+                <h1>Job match analysis</h1>
                 <p>
-                  Insert the target job description and pick which resume or profile details to
-                  compare against.
+                  Add a job description and choose the resume or profile you want to compare.
                 </p>
               </div>
             </div>
 
             <div className="sg-step-pills">
-              <span className="active">1. Job &amp; Details</span>
-              <span>2. Match Report</span>
+              <span className="active">1. Job details</span>
+              <span>2. Match report</span>
             </div>
           </div>
 
           <div className="sg-input-card">
             <div className="sg-field">
-              <span>Select Candidate Details From</span>
+              <span>Compare against</span>
               <div className="sg-source-tabs">
                 <button
                   type="button"
@@ -331,7 +330,7 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
                     setUploadedFileName('');
                   }}
                 >
-                  Existing Profile
+                  Your profile
                 </button>
                 <button
                   type="button"
@@ -346,7 +345,7 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
                   Saved Resumes
                 </button>
                 <label className={'sg-upload-tab ' + (uploadedText ? 'active' : '')}>
-                  <span>{uploadedFileName ? uploadedFileName : 'Upload Resume'}</span>
+                  <span>{uploadedFileName ? uploadedFileName : 'Upload a resume'}</span>
                   <input type="file" accept=".txt,.pdf,.docx" onChange={handleFileUpload} />
                 </label>
               </div>
@@ -354,10 +353,10 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
 
             {sourceType === 'resume' && !uploadedText && (
               <label className="sg-field">
-                <span>Select Saved Resume</span>
+                <span>Choose a saved resume</span>
                 {resumes.length === 0 ? (
                   <p className="sg-empty-note" style={{ margin: '4px 0 0' }}>
-                    No saved resumes yet. Create one in Resume Builder or upload a file above.
+                    No saved resumes yet. Create one in Resume Builder or upload a resume above.
                   </p>
                 ) : (
                   <select
@@ -377,12 +376,12 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
             )}
 
             <label className="sg-field">
-              <span>Target Job Title</span>
+              <span>Target role</span>
               <input
                 type="text"
                 value={jobTitle}
                 onChange={(e) => setJobTitle(e.target.value)}
-                placeholder="e.g., Full-Stack Software Engineer"
+                placeholder="e.g. Full-Stack Software Engineer"
               />
             </label>
 
@@ -392,7 +391,7 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
                 rows={10}
                 value={jobDescription}
                 onChange={(e) => setJobDescription(e.target.value)}
-                placeholder="Paste the full job description with Required and Preferred skills..."
+                placeholder="Paste the job description, including required and preferred skills..."
               />
             </label>
 
@@ -400,8 +399,8 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
 
             <div className="sg-input-footer">
               <span className="sg-empty-note">
-                Weighted score: Required skills (2.0×), Preferred skills (1.0×), Related skills
-                (0.5× credit).
+                How the score works: required skills count 2x, preferred skills 1x, and related
+                skills earn half credit.
               </span>
               <button
                 type="button"
@@ -409,14 +408,14 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
                 onClick={runSkillGapAnalysis}
               >
                 <Icon name="analysis" size={18} />
-                <span>Analyze Skill Match</span>
+                <span>Check my skill match</span>
               </button>
             </div>
           </div>
 
           {reports.length > 0 && (
             <div className="sg-history-card" style={{ marginTop: '20px' }}>
-              <h4>Recent Analysis History</h4>
+              <h4>Recent analyses</h4>
               <div className="sg-history-list">
                 {reports.slice(0, 5).map(function (rep) {
                   return (
@@ -452,7 +451,7 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
           <div className="sg-wait-pulse">
             <Icon name="analysis" size={32} />
           </div>
-          <h2>Please wait — generating your report</h2>
+          <h2>Putting your match report together...</h2>
           <p>{statusText}</p>
           <div className="sg-wait-bar">
             <div className="sg-wait-fill" style={{ width: progress + '%' }} />
@@ -480,8 +479,8 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
           </button>
 
           <div className="sg-step-pills">
-            <span className="done">1. Job &amp; Details</span>
-            <span className="active">2. Match Report</span>
+            <span className="done">1. Job details</span>
+            <span className="active">2. Match report</span>
           </div>
         </div>
 
@@ -491,16 +490,16 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
               <div className="sg-blush-copy">
                 <span className="sg-blush-tag">Match Score</span>
                 <h2>{activeReport.jobTitle}</h2>
-                <p>Checked against: {activeReport.sourceLabel}</p>
+                <p>Compared with: {activeReport.sourceLabel}</p>
                 <div className="sg-blush-stats">
                   <span>
-                    <strong>{activeReport.matched.length}</strong> Exact
+                    <strong>{activeReport.matched.length}</strong> Exact matches
                   </span>
                   <span>
-                    <strong>{activeReport.related.length}</strong> Related
+                    <strong>{activeReport.related.length}</strong> Related skills
                   </span>
                   <span>
-                    <strong>{activeReport.missing.length}</strong> Missing
+                    <strong>{activeReport.missing.length}</strong> Skills to build
                   </span>
                 </div>
               </div>
@@ -535,10 +534,10 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
 
             <div className="sg-breakdown-card">
               <div className="sg-pill-group">
-                <h4>Exact Matches ({activeReport.matched.length})</h4>
+                <h4>Exact matches ({activeReport.matched.length})</h4>
                 <div className="sg-pills">
                   {activeReport.matched.length === 0 ? (
-                    <span className="sg-empty-note">None yet</span>
+                    <span className="sg-empty-note">Nothing to show yet</span>
                   ) : (
                     activeReport.matched.map(function (s) {
                       return (
@@ -552,10 +551,10 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
               </div>
 
               <div className="sg-pill-group">
-                <h4>Related Skills — Half Credit ({activeReport.related.length})</h4>
+                <h4>Related skills, half credit ({activeReport.related.length})</h4>
                 <div className="sg-pills">
                   {activeReport.related.length === 0 ? (
-                    <span className="sg-empty-note">None detected</span>
+                    <span className="sg-empty-note">No related skills found</span>
                   ) : (
                     activeReport.related.map(function (s) {
                       return (
@@ -569,10 +568,10 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
               </div>
 
               <div className="sg-pill-group">
-                <h4>Missing Skills ({activeReport.missing.length})</h4>
+                <h4>Skills to work on ({activeReport.missing.length})</h4>
                 <div className="sg-pills">
                   {activeReport.missing.length === 0 ? (
-                    <span className="sg-empty-note">Zero gaps — strong alignment!</span>
+                    <span className="sg-empty-note">No gaps found. Looking good!</span>
                   ) : (
                     activeReport.missing.map(function (s) {
                       return (
@@ -588,7 +587,7 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
 
             {activeReport.recommendations.length > 0 && (
               <div className="sg-tips-card">
-                <h3>Recommended Projects &amp; Study Path</h3>
+                <h3>Projects and topics worth exploring</h3>
                 <div className="sg-tips-list">
                   {activeReport.recommendations.slice(0, 6).map(function (rec) {
                     return (
@@ -608,7 +607,7 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
 
             {reports.length > 0 && (
               <div className="sg-history-card">
-                <h4>Recent Analysis History</h4>
+                <h4>Recent analyses</h4>
                 <div className="sg-history-list">
                   {reports.slice(0, 5).map(function (rep) {
                     return (
@@ -640,14 +639,14 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
               <Icon name="analysis" size={28} />
             </div>
             <h3>No report selected</h3>
-            <p>Start a new analysis to compare your resume or profile against a job posting.</p>
+            <p>Run an analysis to see how your resume or profile lines up with a job post.</p>
             <button
               type="button"
               className="primary-royal-btn compact"
               style={{ marginTop: '14px' }}
               onClick={returnToInput}
             >
-              Start Analysis
+              Start an analysis
             </button>
           </div>
         )}

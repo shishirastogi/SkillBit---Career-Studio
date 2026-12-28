@@ -45,7 +45,7 @@ export function SkillBitLogo({ theme = 'light', size = 34 }) {
           Skill<span>Bit</span>
         </span>
         <span className="sb-logo-dot" style={{ color: subColor }}>
-          career studio
+          career toolkit
         </span>
       </div>
     </div>

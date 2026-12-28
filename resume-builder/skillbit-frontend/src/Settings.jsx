@@ -6,7 +6,7 @@ const APP_THEMES = [
   {
     id: 'royal',
     name: 'Royal Ultramarine',
-    desc: 'Classic indigo hero with soft blush accents',
+    desc: 'Indigo tones with soft blush accents',
     swatchPrimary: '#142885',
     swatchSecondary: '#1f39b3',
     swatchAccent: '#ffd0df'
@@ -14,7 +14,7 @@ const APP_THEMES = [
   {
     id: 'emerald',
     name: 'Emerald Forest',
-    desc: 'Deep evergreen palette with crisp mint highlights',
+    desc: 'Deep green with crisp mint highlights',
     swatchPrimary: '#0f5c48',
     swatchSecondary: '#188065',
     swatchAccent: '#c5f0df'
@@ -22,7 +22,7 @@ const APP_THEMES = [
   {
     id: 'plum',
     name: 'Velvet Plum',
-    desc: 'Warm royal plum gradient with soft peach accents',
+    desc: 'Rich plum tones with soft peach accents',
     swatchPrimary: '#5c1c78',
     swatchSecondary: '#852cad',
     swatchAccent: '#ffd7cb'
@@ -81,11 +81,11 @@ export default function Settings({
 
     const okTypes = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp'];
     if (okTypes.indexOf((file.type || '').toLowerCase()) === -1) {
-      setAvatarError('Please select a PNG, JPG, or WEBP image.');
+      setAvatarError('Choose a PNG, JPG, or WEBP image.');
       return;
     }
     if (file.size > 2 * 1024 * 1024) {
-      setAvatarError('Profile picture must be 2 MB or smaller.');
+      setAvatarError('Your profile photo must be 2 MB or smaller.');
       return;
     }
 
@@ -100,10 +100,10 @@ export default function Settings({
           avatarUrl: res.data.avatarUrl || ''
         });
       }
-      showNotice('Profile picture updated');
+      showNotice('Profile photo updated.');
     } catch (err) {
       const detail = err.response && err.response.data && err.response.data.detail;
-      setAvatarError(detail || 'Failed to upload profile picture.');
+      setAvatarError(detail || 'Could not upload your profile photo. Try again.');
     } finally {
       setAvatarBusy(false);
     }
@@ -117,10 +117,10 @@ export default function Settings({
       if (onUserUpdated && user) {
         onUserUpdated({ ...user, avatarUrl: '' });
       }
-      showNotice('Profile picture removed');
+      showNotice('Profile photo removed.');
     } catch (err) {
       const detail = err.response && err.response.data && err.response.data.detail;
-      setAvatarError(detail || 'Failed to remove profile picture.');
+      setAvatarError(detail || 'Could not remove your profile photo. Try again.');
     } finally {
       setAvatarBusy(false);
     }
@@ -129,14 +129,14 @@ export default function Settings({
   async function handlePaperSizeChange(nextSize) {
     setDefaultPaperSize(nextSize);
     if (!isLiveBackendEnabled()) {
-      showNotice('Paper size updated');
+      showNotice('Paper size updated.');
       return;
     }
     try {
       await api.put('/auth/settings', { defaultPaperSize: nextSize });
-      showNotice('Paper size saved');
+      showNotice('Paper size saved.');
     } catch (err) {
-      showNotice('Could not save paper size');
+      showNotice('Could not save the paper size. Try again.');
     }
   }
 
@@ -147,7 +147,7 @@ export default function Settings({
 
     const trimmed = newEmail.trim();
     if (!trimmed || !emailPassword) {
-      setEmailError('Please enter your new email address and current password.');
+      setEmailError('Enter your new email address and current password.');
       return;
     }
 
@@ -166,10 +166,10 @@ export default function Settings({
       }
       setNewEmail('');
       setEmailPassword('');
-      setEmailMsg('Email address updated successfully.');
+      setEmailMsg('Your email address has been updated.');
     } catch (err) {
       const detail = err.response && err.response.data && err.response.data.detail;
-      setEmailError(detail || 'Failed to update email address.');
+      setEmailError(detail || 'Could not update your email address. Try again.');
     } finally {
       setSavingEmail(false);
     }
@@ -181,15 +181,15 @@ export default function Settings({
     setPasswordError('');
 
     if (!currentPassword || !newPassword || !confirmPassword) {
-      setPasswordError('Please fill in all password fields.');
+      setPasswordError('Complete all password fields.');
       return;
     }
     if (newPassword.length < 8) {
-      setPasswordError('New password must be at least 8 characters long.');
+      setPasswordError('Your new password must be at least 8 characters.');
       return;
     }
     if (newPassword !== confirmPassword) {
-      setPasswordError('New password and confirmation do not match.');
+      setPasswordError('The new passwords do not match.');
       return;
     }
 
@@ -202,10 +202,10 @@ export default function Settings({
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
-      setPasswordMsg('Password changed successfully.');
+      setPasswordMsg('Your password has been changed.');
     } catch (err) {
       const detail = err.response && err.response.data && err.response.data.detail;
-      setPasswordError(detail || 'Failed to change password.');
+      setPasswordError(detail || 'Could not change your password. Try again.');
     } finally {
       setSavingPassword(false);
     }
@@ -223,10 +223,10 @@ export default function Settings({
         onAccountDataRemoved();
       }
       setConfirmDeleteOpen(false);
-      setDeleteMsg('All saved profile data, resumes, and reports have been removed.');
+      setDeleteMsg('Your saved profile, resumes, and reports have been deleted.');
     } catch (err) {
       const detail = err.response && err.response.data && err.response.data.detail;
-      setDeleteError(detail || 'Failed to remove account data.');
+      setDeleteError(detail || 'Could not delete your saved data. Try again.');
     } finally {
       setDeletingData(false);
     }
@@ -238,9 +238,9 @@ export default function Settings({
     <div className="st-workspace">
       <div className="page-header">
         <div>
-          <h1>Account Settings</h1>
+          <h1>Settings</h1>
           <p>
-            Manage your email, password, app theme, light/dark mode, and account data.
+            Update your login details, appearance, paper size, and saved account data.
           </p>
         </div>
         {savedMsg && <span className="sync-badge">{savedMsg}</span>}
@@ -253,7 +253,7 @@ export default function Settings({
           <div className="st-account-row">
             <div className="st-avatar">
               {user && user.avatarUrl ? (
-                <img src={user.avatarUrl} alt="Profile picture" />
+                <img src={user.avatarUrl} alt="Profile photo" />
               ) : (
                 (user && user.name ? user.name[0] : 'U').toUpperCase()
               )}
@@ -276,7 +276,7 @@ export default function Settings({
                   disabled={avatarBusy}
                 >
                   <Icon name="upload" size={15} />
-                  <span>{avatarBusy ? 'Saving...' : user && user.avatarUrl ? 'Change Photo' : 'Upload Photo'}</span>
+                  <span>{avatarBusy ? 'Saving...' : user && user.avatarUrl ? 'Change photo' : 'Upload photo'}</span>
                 </button>
                 {user && user.avatarUrl && (
                   <button
@@ -294,7 +294,7 @@ export default function Settings({
           </div>
 
           <div className="sg-field" style={{ marginTop: '20px' }}>
-            <span>Default Paper Format</span>
+            <span>Default paper size</span>
             <div className="rb-paper-toggle">
               <button
                 type="button"
@@ -316,12 +316,12 @@ export default function Settings({
 
         {/* Appearance: Segmented Light/Dark Slider + 3 App Themes */}
         <section className="pf-card">
-          <h3>Appearance &amp; Theme</h3>
+          <h3>Appearance</h3>
 
           <div className="st-mode-row">
             <div className="st-mode-copy">
-              <strong>Color Mode</strong>
-              <span>Switch between Light Mode and Dark Mode</span>
+              <strong>Color mode</strong>
+              <span>Choose light or dark mode.</span>
             </div>
             <div
               className={'st-mode-segmented ' + (isDark ? 'is-dark' : 'is-light')}
@@ -366,7 +366,7 @@ export default function Settings({
                     className={appTheme === t.id ? 'st-theme-card active' : 'st-theme-card'}
                     onClick={() => {
                       setAppTheme(t.id);
-                      showNotice('Theme changed to ' + t.name);
+                      showNotice('Theme changed to ' + t.name + '.');
                     }}
                   >
                     <div className="st-theme-swatches">
@@ -385,15 +385,15 @@ export default function Settings({
 
         {/* Change Email Address */}
         <section className="pf-card">
-          <h3>Change Email Address</h3>
+          <h3>Change email address</h3>
           <form onSubmit={handleChangeEmail} className="st-form">
             <label className="sg-field">
-              <span>Current Email</span>
+              <span>Current email</span>
               <input type="email" value={user ? user.email : ''} disabled />
             </label>
 
             <label className="sg-field">
-              <span>New Email Address</span>
+              <span>New email address</span>
               <input
                 type="email"
                 value={newEmail}
@@ -403,7 +403,7 @@ export default function Settings({
             </label>
 
             <label className="sg-field">
-              <span>Confirm with Current Password</span>
+              <span>Confirm with your current password</span>
               <input
                 type="password"
                 value={emailPassword}
@@ -421,17 +421,17 @@ export default function Settings({
               disabled={savingEmail}
             >
               <Icon name="check" size={17} />
-              <span>{savingEmail ? 'Updating...' : 'Update Email Address'}</span>
+              <span>{savingEmail ? 'Updating...' : 'Update email address'}</span>
             </button>
           </form>
         </section>
 
         {/* Change Password */}
         <section className="pf-card">
-          <h3>Change Password</h3>
+          <h3>Change password</h3>
           <form onSubmit={handleChangePassword} className="st-form">
             <label className="sg-field">
-              <span>Current Password</span>
+              <span>Current password</span>
               <input
                 type="password"
                 value={currentPassword}
@@ -441,7 +441,7 @@ export default function Settings({
             </label>
 
             <label className="sg-field">
-              <span>New Password</span>
+              <span>New password</span>
               <input
                 type="password"
                 value={newPassword}
@@ -451,12 +451,12 @@ export default function Settings({
             </label>
 
             <label className="sg-field">
-              <span>Confirm New Password</span>
+              <span>Confirm new password</span>
               <input
                 type="password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="Re-enter your new password"
+                placeholder="Enter your new password again"
               />
             </label>
 
@@ -469,7 +469,7 @@ export default function Settings({
               disabled={savingPassword}
             >
               <Icon name="check" size={17} />
-              <span>{savingPassword ? 'Updating...' : 'Update Password'}</span>
+              <span>{savingPassword ? 'Updating...' : 'Update password'}</span>
             </button>
           </form>
         </section>
@@ -478,8 +478,8 @@ export default function Settings({
         <section className="pf-card st-danger-card">
           <h3>Account Data</h3>
           <p className="st-muted">
-            Permanently remove your saved profile details, resumes, and job match reports from your
-            account. Your login email and password will remain active.
+            Permanently delete your saved profile, resumes, and job match reports. Your login email
+            and password will stay active.
           </p>
 
           {deleteError && <div className="form-error" style={{ marginBottom: '12px' }}>{deleteError}</div>}
@@ -500,11 +500,11 @@ export default function Settings({
               }}
             >
               <Icon name="trash" size={16} />
-              <span>Remove Account Data</span>
+              <span>Delete saved account data</span>
             </button>
           ) : (
             <div className="st-confirm-row">
-              <span>This cannot be undone. Remove all saved resumes, profile, and reports?</span>
+              <span>This cannot be undone. Delete your profile, saved resumes, and reports?</span>
               <div className="st-confirm-actions">
                 <button
                   type="button"
@@ -520,7 +520,7 @@ export default function Settings({
                   onClick={handleConfirmRemoveData}
                   disabled={deletingData}
                 >
-                  {deletingData ? 'Removing...' : 'Confirm Remove'}
+                  {deletingData ? 'Deleting...' : 'Yes, delete my data'}
                 </button>
               </div>
             </div>

@@ -24,6 +24,10 @@ schema_updates = [
     "ALTER TABLE education ADD COLUMN IF NOT EXISTS period VARCHAR(100)",
     "ALTER TABLE experience ADD COLUMN IF NOT EXISTS period VARCHAR(100)",
     "ALTER TABLE certifications ADD COLUMN IF NOT EXISTS year VARCHAR(20)",
+    "ALTER TABLE profiles ADD COLUMN IF NOT EXISTS achievements JSONB",
+    "ALTER TABLE profiles ADD COLUMN IF NOT EXISTS languages JSONB",
+    "ALTER TABLE profiles ADD COLUMN IF NOT EXISTS volunteering JSONB",
+    "ALTER TABLE profiles ADD COLUMN IF NOT EXISTS publications JSONB",
 ]
 with engine.begin() as connection:
     for stmt in schema_updates:

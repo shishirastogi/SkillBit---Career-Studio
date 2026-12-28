@@ -3,93 +3,684 @@ export const RESUME_TEMPLATES = [
     id: 'software-it',
     name: 'Software & IT',
     category: 'Software & IT',
-    tagline: 'Clean single-column technical layout built for ATS parsing',
-    defaultFont: 'Plus Jakarta Sans',
+    tagline: "Jake's / FAANG single-column format built for maximum ATS clarity",
+    sampleRole: 'Senior Software Engineer',
+    defaultFont: "'Inter', sans-serif",
     defaultAccent: '#181A1F',
-    layoutStyle: 'classic'
+    layoutStyle: 'tech',
+    headerVariant: 'res-header-centered',
+    headingVariant: 'res-h-rule',
+    sectionOrderLabel: 'Skills · Experience · Projects · Education',
+    sectionOrder: ['summary', 'skills', 'experience', 'projects', 'education', 'certifications'],
+    defaultSettings: {
+      fontSize: 12.5,
+      lineHeight: 1.4,
+      marginX: 38,
+      marginY: 34,
+      paragraphSpacing: 6
+    }
   },
   {
     id: 'graphic-design',
     name: 'Graphic Design',
     category: 'Graphic Design',
-    tagline: 'Editorial header hierarchy with strong visual balance',
-    defaultFont: 'Bricolage Grotesque',
+    tagline: 'Editorial typography hierarchy with bold accent bar and portfolio focus',
+    sampleRole: 'Senior Brand & Visual Designer',
+    defaultFont: "'Bricolage Grotesque', sans-serif",
     defaultAccent: '#2B2F36',
-    layoutStyle: 'editorial'
+    layoutStyle: 'editorial',
+    headerVariant: 'res-header-editorial',
+    headingVariant: 'res-h-editorial',
+    sectionOrderLabel: 'Profile · Projects · Experience · Skills',
+    sectionOrder: ['summary', 'projects', 'experience', 'skills', 'education', 'certifications'],
+    defaultSettings: {
+      fontSize: 12.5,
+      lineHeight: 1.48,
+      marginX: 44,
+      marginY: 38,
+      paragraphSpacing: 8
+    }
   },
   {
     id: 'management',
     name: 'Management',
     category: 'Management',
-    tagline: 'Executive summary focus with crisp metrics and KPI callouts',
-    defaultFont: 'Lora',
+    tagline: 'Executive consulting layout with framed header and KPI leadership focus',
+    sampleRole: 'Director of Operations',
+    defaultFont: "'Merriweather', serif",
     defaultAccent: '#1F242D',
-    layoutStyle: 'executive'
+    layoutStyle: 'executive',
+    headerVariant: 'res-header-exec',
+    headingVariant: 'res-h-exec',
+    sectionOrderLabel: 'Summary · Experience · Skills · Education',
+    sectionOrder: ['summary', 'experience', 'skills', 'education', 'certifications', 'projects'],
+    defaultSettings: {
+      fontSize: 12,
+      lineHeight: 1.46,
+      marginX: 48,
+      marginY: 42,
+      paragraphSpacing: 8
+    }
   },
   {
     id: 'product-design',
     name: 'Product Design',
     category: 'Product Design',
-    tagline: 'Case-study friendly rhythm for UX/UI and product craft',
-    defaultFont: 'Plus Jakarta Sans',
+    tagline: 'Clean UX case-study structure placing portfolio work and craft up front',
+    sampleRole: 'Staff Product Designer',
+    defaultFont: "'Manrope', sans-serif",
     defaultAccent: '#373B44',
-    layoutStyle: 'editorial'
+    layoutStyle: 'minimal',
+    headerVariant: 'res-header-minimal',
+    headingVariant: 'res-h-minimal',
+    sectionOrderLabel: 'Summary · Case Studies · Experience · Tools',
+    sectionOrder: ['summary', 'projects', 'experience', 'skills', 'education', 'certifications'],
+    defaultSettings: {
+      fontSize: 12.5,
+      lineHeight: 1.5,
+      marginX: 46,
+      marginY: 40,
+      paragraphSpacing: 8
+    }
   },
   {
     id: 'engineering',
     name: 'Engineering',
     category: 'Engineering',
-    tagline: 'Structured technical spec blocks with dense readability',
-    defaultFont: 'Plus Jakarta Sans',
+    tagline: 'Structured spec-sheet hierarchy with crisp tinted section bands',
+    sampleRole: 'Mechanical Systems Engineer',
+    defaultFont: "'IBM Plex Sans', sans-serif",
     defaultAccent: '#181A1F',
-    layoutStyle: 'classic'
+    layoutStyle: 'spec',
+    headerVariant: 'res-header-spec',
+    headingVariant: 'res-h-band',
+    sectionOrderLabel: 'Summary · Skills · Experience · Projects',
+    sectionOrder: ['summary', 'skills', 'experience', 'projects', 'education', 'certifications'],
+    defaultSettings: {
+      fontSize: 12,
+      lineHeight: 1.42,
+      marginX: 38,
+      marginY: 36,
+      paragraphSpacing: 6
+    }
   },
   {
     id: 'marketing',
     name: 'Marketing & Comms',
     category: 'Marketing',
-    tagline: 'Campaign-driven storytelling with clear impact metrics',
-    defaultFont: 'Bricolage Grotesque',
-    defaultAccent: '#3D424C',
-    layoutStyle: 'modern'
+    tagline: 'Modern growth format highlighting campaign ROI, CAC/LTV, and channels',
+    sampleRole: 'Growth Marketing Manager',
+    defaultFont: "'DM Sans', sans-serif",
+    defaultAccent: '#4A1F2B',
+    layoutStyle: 'modern',
+    headerVariant: 'res-header-accent-top',
+    headingVariant: 'res-h-pip',
+    sectionOrderLabel: 'Summary · Experience · Campaigns · Skills',
+    sectionOrder: ['summary', 'experience', 'projects', 'skills', 'education', 'certifications'],
+    defaultSettings: {
+      fontSize: 12.5,
+      lineHeight: 1.46,
+      marginX: 42,
+      marginY: 38,
+      paragraphSpacing: 7
+    }
   },
   {
     id: 'finance',
     name: 'Finance & Accounting',
     category: 'Finance',
-    tagline: 'Conservative serif typography with sharp horizontal rules',
-    defaultFont: 'Lora',
+    tagline: 'Wall Street / Harvard MCS classic serif with disciplined alignment',
+    sampleRole: 'Financial Analyst, CFA',
+    defaultFont: "'EB Garamond', serif",
     defaultAccent: '#181A1F',
-    layoutStyle: 'executive'
+    layoutStyle: 'harvard',
+    headerVariant: 'res-header-harvard',
+    headingVariant: 'res-h-harvard',
+    sectionOrderLabel: 'Experience · Education · Certs · Skills',
+    sectionOrder: ['experience', 'education', 'certifications', 'skills', 'projects', 'summary'],
+    defaultSettings: {
+      fontSize: 13.5,
+      lineHeight: 1.38,
+      marginX: 46,
+      marginY: 40,
+      paragraphSpacing: 5
+    }
   },
   {
     id: 'data-analytics',
     name: 'Data & Analytics',
     category: 'Data & Analytics',
-    tagline: 'Highlights modeling stacks, pipelines, and quantitative wins',
-    defaultFont: 'Plus Jakarta Sans',
-    defaultAccent: '#262A33',
-    layoutStyle: 'classic'
+    tagline: 'Quant-first technical layout foregrounding pipelines, SQL, and ML impact',
+    sampleRole: 'Senior Data Analyst',
+    defaultFont: "'Source Sans 3', sans-serif",
+    defaultAccent: '#1F3A32',
+    layoutStyle: 'data',
+    headerVariant: 'res-header-split',
+    headingVariant: 'res-h-data',
+    sectionOrderLabel: 'Summary · Stack · Experience · Projects',
+    sectionOrder: ['summary', 'skills', 'experience', 'projects', 'education', 'certifications'],
+    defaultSettings: {
+      fontSize: 12.5,
+      lineHeight: 1.42,
+      marginX: 40,
+      marginY: 36,
+      paragraphSpacing: 6
+    }
   },
   {
     id: 'healthcare-edu',
     name: 'Healthcare & Education',
     category: 'Healthcare / Edu',
-    tagline: 'Credential-first layout highlighting licenses and coursework',
-    defaultFont: 'Lora',
-    defaultAccent: '#2F343D',
-    layoutStyle: 'classic'
+    tagline: 'Credential-first compliance layout with active licenses pinned at top',
+    sampleRole: 'Registered Nurse (BSN, RN)',
+    defaultFont: "'Lora', serif",
+    defaultAccent: '#1F3A32',
+    layoutStyle: 'classic',
+    headerVariant: 'res-header-classic',
+    headingVariant: 'res-h-classic',
+    sectionOrderLabel: 'Licenses · Summary · Experience · Education',
+    sectionOrder: ['certifications', 'summary', 'experience', 'education', 'skills', 'projects'],
+    defaultSettings: {
+      fontSize: 12.5,
+      lineHeight: 1.46,
+      marginX: 44,
+      marginY: 40,
+      paragraphSpacing: 7
+    }
   },
   {
     id: 'entry-level',
     name: 'General & Entry-Level',
     category: 'Entry-Level',
-    tagline: 'Project-forward format ideal for graduates and career switchers',
-    defaultFont: 'Plus Jakarta Sans',
+    tagline: 'Harvard new-grad layout placing education and capstone projects first',
+    sampleRole: 'Associate Software Engineer',
+    defaultFont: "'Plus Jakarta Sans', sans-serif",
     defaultAccent: '#181A1F',
-    layoutStyle: 'modern'
+    layoutStyle: 'fresh',
+    headerVariant: 'res-header-centered',
+    headingVariant: 'res-h-rule',
+    sectionOrderLabel: 'Education · Projects · Skills · Experience',
+    sectionOrder: ['education', 'projects', 'skills', 'experience', 'summary', 'certifications'],
+    defaultSettings: {
+      fontSize: 12.5,
+      lineHeight: 1.44,
+      marginX: 42,
+      marginY: 38,
+      paragraphSpacing: 7
+    }
   }
 ];
+
+export const TEMPLATE_PREVIEWS = {
+  'software-it': {
+    name: 'Rohan Verma',
+    headline: 'Senior Software Engineer',
+    contact: 'rohan@verma.dev  |  +1 415 555 0142  |  San Francisco, CA  |  github.com/rohanv',
+    sections: [
+      {
+        title: 'TECHNICAL SKILLS',
+        type: 'kv',
+        lines: [
+          ['Languages', 'TypeScript, Python, Go, SQL, C++'],
+          ['Systems & Cloud', 'React, FastAPI, PostgreSQL, Redis, Docker, AWS']
+        ]
+      },
+      {
+        title: 'EXPERIENCE',
+        type: 'role',
+        role: 'Software Engineer II',
+        org: 'CloudScale Inc.',
+        meta: '2023 – Present',
+        bullets: [
+          'Reduced API p99 latency by 44% across 18M daily requests via Redis pipelining.',
+          'Led migration of billing pipeline to idempotent workers, cutting incidents by 70%.'
+        ]
+      },
+      {
+        title: 'PROJECTS',
+        type: 'role',
+        role: 'EdgeTrace Profiler',
+        org: 'Go, OpenTelemetry',
+        meta: 'Open Source',
+        bullets: ['Built distributed trace visualizer adopted by 1,200+ GitHub stars.']
+      },
+      {
+        title: 'EDUCATION',
+        type: 'edu',
+        degree: 'B.Tech, Computer Science',
+        school: 'IIT Roorkee · GPA 8.8/10',
+        meta: '2019 – 2023'
+      }
+    ]
+  },
+  'graphic-design': {
+    name: 'Maya Kapoor',
+    headline: 'Brand & Visual Designer',
+    contact: 'maya@kapoor.studio  •  mayakapoor.design  •  Mumbai, India',
+    sections: [
+      {
+        title: 'PROFILE',
+        type: 'text',
+        body: 'Editorial and identity designer crafting print systems, brand worlds, and high-converting digital campaigns for consumer brands.'
+      },
+      {
+        title: 'SELECTED PROJECTS',
+        type: 'role',
+        role: 'Kala Coffee — Global Rebrand',
+        org: 'Identity, Packaging, Type System',
+        meta: '2025',
+        bullets: [
+          'Redesigned 14 SKU packaging lines, lifting retail shelf sell-through by 31%.'
+        ]
+      },
+      {
+        title: 'EXPERIENCE',
+        type: 'role',
+        role: 'Senior Graphic Designer',
+        org: 'Atelier North',
+        meta: '2022 – Present',
+        bullets: [
+          'Directed typography and campaign art across 20+ product launches and lookbooks.'
+        ]
+      },
+      {
+        title: 'TOOLS & CRAFT',
+        type: 'kv',
+        lines: [['Core', 'Illustrator, InDesign, Photoshop, Figma, After Effects, Print Pre-Press']]
+      }
+    ]
+  },
+  management: {
+    name: 'Vikram Nair',
+    headline: 'Director of Operations',
+    contact: 'v.nair@execmail.com  •  +1 212 555 0198  •  New York, NY  •  linkedin.com/in/vnair',
+    sections: [
+      {
+        title: 'EXECUTIVE SUMMARY',
+        type: 'text',
+        body: 'Strategic operations leader managing $28M P&L and 45-person cross-functional teams across SaaS delivery, procurement, and revenue operations.'
+      },
+      {
+        title: 'LEADERSHIP EXPERIENCE',
+        type: 'role',
+        role: 'Director of Operations',
+        org: 'Meridian Logistics Group',
+        meta: '2021 – Present',
+        bullets: [
+          'Expanded gross margin by 620 bps ($4.1M annualized) via vendor consolidation.',
+          'Scaled regional hub SLA adherence from 86% to 98.4% in 3 quarters.'
+        ]
+      },
+      {
+        title: 'CORE COMPETENCIES',
+        type: 'kv',
+        lines: [['Leadership', 'P&L Ownership, GTM Strategy, Board Reporting, Lean Six Sigma']]
+      },
+      {
+        title: 'EDUCATION',
+        type: 'edu',
+        degree: 'MBA, Strategy & Operations',
+        school: 'INSEAD',
+        meta: '2017 – 2018'
+      }
+    ]
+  },
+  'product-design': {
+    name: 'Ananya Rao',
+    headline: 'Staff Product Designer',
+    contact: 'ananya.design  •  ananya@rao.ux  •  Bengaluru, India',
+    sections: [
+      {
+        title: 'SUMMARY',
+        type: 'text',
+        body: 'Systems-minded UX/UI designer partnering with product and engineering to ship accessible SaaS workflows and cohesive multi-brand design systems.'
+      },
+      {
+        title: 'SELECTED CASE STUDIES',
+        type: 'role',
+        role: 'Checkout Flow Redesign',
+        org: 'Figma, Usability Testing',
+        meta: '+19% Conv.',
+        bullets: [
+          'Cut checkout drop-off by 19% across 600K monthly sessions through progressive steps.'
+        ]
+      },
+      {
+        title: 'EXPERIENCE',
+        type: 'role',
+        role: 'Lead Product Designer',
+        org: 'Linearity Labs',
+        meta: '2022 – Present',
+        bullets: [
+          'Owned 180+ WCAG AA components adopted across 5 web and mobile squads.'
+        ]
+      },
+      {
+        title: 'DESIGN STACK',
+        type: 'kv',
+        lines: [['Methods', 'Figma, Prototyping, Research Synthesis, Design Tokens, HTML/CSS']]
+      }
+    ]
+  },
+  engineering: {
+    name: 'Daniel Brooks',
+    headline: 'Mechanical Systems Engineer',
+    contact: 'dbrooks@engmail.com  |  (312) 555-0184  |  Chicago, IL  |  PE Candidate',
+    sections: [
+      {
+        title: 'TECHNICAL COMPETENCIES',
+        type: 'kv',
+        lines: [
+          ['CAD / Simulation', 'SolidWorks, ANSYS FEA, AutoCAD, MATLAB, GD&T (ASME Y14.5)'],
+          ['Standards', 'ISO 9001, DFMEA, Six Sigma Green Belt, Lean Manufacturing']
+        ]
+      },
+      {
+        title: 'ENGINEERING EXPERIENCE',
+        type: 'role',
+        role: 'Senior Mechanical Engineer',
+        org: 'Apex Industrial Robotics',
+        meta: '2021 – Present',
+        bullets: [
+          'Redesigned actuator housing reducing assembly mass by 22% and unit BOM by $38.',
+          'Authored validation test protocols cutting prototype failure rate by 35%.'
+        ]
+      },
+      {
+        title: 'TECHNICAL PROJECTS',
+        type: 'role',
+        role: 'Thermal Cooling Manifold',
+        org: 'ANSYS CFD, CNC 6061',
+        meta: '2024',
+        bullets: ['Lowered peak junction temperatures by 14°C under continuous 450W load.']
+      },
+      {
+        title: 'EDUCATION',
+        type: 'edu',
+        degree: 'M.S., Mechanical Engineering',
+        school: 'University of Michigan',
+        meta: '2019 – 2021'
+      }
+    ]
+  },
+  marketing: {
+    name: 'Priya Sethi',
+    headline: 'Growth Marketing Manager',
+    contact: 'priya@sethigrowth.com  •  +44 20 7946 0123  •  London, UK',
+    sections: [
+      {
+        title: 'BRAND & GROWTH SUMMARY',
+        type: 'text',
+        body: 'Full-funnel demand generation leader driving profitable B2B SaaS growth across paid acquisition, lifecycle email, SEO, and product-led content.'
+      },
+      {
+        title: 'EXPERIENCE',
+        type: 'role',
+        role: 'Growth Marketing Manager',
+        org: 'FlowStack SaaS',
+        meta: '2022 – Present',
+        bullets: [
+          'Scaled qualified pipeline 2.8x ($6.4M ARR) while lowering blended CAC by 27%.',
+          'Launched SEO content hub growing organic signups from 9K to 42K/month.'
+        ]
+      },
+      {
+        title: 'CAMPAIGN HIGHLIGHTS',
+        type: 'role',
+        role: 'Annual Benchmark Report',
+        org: 'Content + PR + Paid Social',
+        meta: '4.3x ROAS',
+        bullets: ['Generated 3,800 MQLs and earned backlinks from 45 industry publications.']
+      },
+      {
+        title: 'MARKETING STACK',
+        type: 'kv',
+        lines: [['Tools', 'HubSpot, GA4, Salesforce, Google Ads, Meta Ads, Mixpanel']]
+      }
+    ]
+  },
+  finance: {
+    name: 'Arjun Malhotra, CFA',
+    headline: 'Corporate Finance & FP&A Analyst',
+    contact: 'arjun.malhotra@mail.com  |  +1 646 555 0175  |  New York, NY',
+    sections: [
+      {
+        title: 'EXPERIENCE',
+        type: 'role',
+        role: 'Senior Financial Analyst',
+        org: 'Summit Capital Partners',
+        meta: '2022 – Present',
+        bullets: [
+          'Built 3-statement LBO and DCF models supporting $420M in middle-market acquisitions.',
+          'Automated monthly variance deck in Excel VBA/SQL, saving 18 analyst hours per cycle.'
+        ]
+      },
+      {
+        title: 'EDUCATION',
+        type: 'edu',
+        degree: 'B.S., Finance & Economics (Magna Cum Laude)',
+        school: 'Wharton School · GPA 3.88/4.00',
+        meta: '2018 – 2022'
+      },
+      {
+        title: 'CERTIFICATIONS & LICENSES',
+        type: 'edu',
+        degree: 'CFA Charterholder · Financial Modeling & Valuation (FMVA)',
+        school: 'CFA Institute',
+        meta: '2024'
+      },
+      {
+        title: 'SKILLS',
+        type: 'kv',
+        lines: [['Technical', 'DCF/LBO Modeling, Bloomberg, Capital IQ, Excel VBA, SQL, Power BI']]
+      }
+    ]
+  },
+  'data-analytics': {
+    name: 'Elena Park',
+    headline: 'Senior Data Analyst',
+    contact: 'elena.park@data.io  |  Seattle, WA  |  linkedin.com/in/elenapark',
+    sections: [
+      {
+        title: 'TECHNICAL STACK',
+        type: 'kv',
+        lines: [
+          ['Data & BI', 'SQL, Python (pandas, scikit-learn), dbt, BigQuery, Snowflake, Tableau'],
+          ['Analytics', 'A/B Experimentation, Causal Inference, Forecasting, Cohort Modeling']
+        ]
+      },
+      {
+        title: 'EXPERIENCE',
+        type: 'role',
+        role: 'Senior Data Analyst',
+        org: 'Northstar Commerce',
+        meta: '2022 – Present',
+        bullets: [
+          'Built automated churn-propensity model saving $1.9M in annual recurring revenue.',
+          'Standardized 35 dbt KPI models powering executive Looker dashboards company-wide.'
+        ]
+      },
+      {
+        title: 'MODELING PROJECTS',
+        type: 'role',
+        role: 'Demand Forecasting Engine',
+        org: 'Python, Prophet, Airflow',
+        meta: '-18% MAPE',
+        bullets: ['Cut inventory stockouts by 18% across 14 regional fulfillment centers.']
+      },
+      {
+        title: 'EDUCATION',
+        type: 'edu',
+        degree: 'M.S., Data Science',
+        school: 'University of Washington',
+        meta: '2020 – 2022'
+      }
+    ]
+  },
+  'healthcare-edu': {
+    name: 'Sarah Chen, BSN, RN',
+    headline: 'Registered Nurse — Acute Care',
+    contact: 's.chen@caremail.org  •  (617) 555-0136  •  Boston, MA',
+    sections: [
+      {
+        title: 'LICENSES & CERTIFICATIONS',
+        type: 'kv',
+        lines: [
+          ['Active', 'RN License #MA-482910 (Exp. 2027) · BLS, ACLS, PALS (AHA)'],
+          ['Specialty', 'CCRN Critical Care Certified · Epic EHR Proficient']
+        ]
+      },
+      {
+        title: 'SUMMARY',
+        type: 'text',
+        body: 'Compassionate acute care RN with 5+ years managing high-acuity ICU patients, mentoring new graduate nurses, and driving infection-control compliance.'
+      },
+      {
+        title: 'CLINICAL EXPERIENCE',
+        type: 'role',
+        role: 'Charge Nurse — Medical ICU',
+        org: 'Harborview Medical Center',
+        meta: '2021 – Present',
+        bullets: [
+          'Coordinated care for 24-bed unit maintaining 96% patient satisfaction scores.',
+          'Led bedside handoff protocol reducing medication variance events by 32%.'
+        ]
+      },
+      {
+        title: 'EDUCATION',
+        type: 'edu',
+        degree: 'Bachelor of Science in Nursing (BSN)',
+        school: 'Boston College · Honors',
+        meta: '2017 – 2021'
+      }
+    ]
+  },
+  'entry-level': {
+    name: 'Nikhil Sharma',
+    headline: 'Software Engineering Graduate',
+    contact: 'nikhil@sharma.dev  |  Pune, India  |  github.com/nikhils  |  linkedin.com/in/nikhils',
+    sections: [
+      {
+        title: 'EDUCATION',
+        type: 'edu',
+        degree: 'B.E., Information Technology',
+        school: 'Pune Institute of Computer Technology · CGPA 9.1/10',
+        meta: '2022 – 2026'
+      },
+      {
+        title: 'PROJECTS',
+        type: 'role',
+        role: 'CampusSync — Smart Placement Portal',
+        org: 'React, FastAPI, PostgreSQL',
+        meta: '2025',
+        bullets: [
+          'Built resume matcher and interview scheduler used by 850+ graduating seniors.'
+        ]
+      },
+      {
+        title: 'TECHNICAL SKILLS',
+        type: 'kv',
+        lines: [['Stack', 'JavaScript, Python, React, Node.js, SQL, Git, Docker, REST APIs']]
+      },
+      {
+        title: 'EXPERIENCE & INTERNSHIPS',
+        type: 'role',
+        role: 'Software Engineering Intern',
+        org: 'NovaTech Solutions',
+        meta: 'Summer 2025',
+        bullets: ['Shipped automated CSV reporting service cutting manual QA checks by 60%.']
+      }
+    ]
+  }
+};
+
+export function buildTemplatePreviewHtml(tpl) {
+  const data = TEMPLATE_PREVIEWS[tpl.id] || TEMPLATE_PREVIEWS['software-it'];
+  const accent = tpl.defaultAccent || '#181A1F';
+  const headerCls = tpl.headerVariant || 'res-header-centered';
+  const headingCls = tpl.headingVariant || 'res-h-rule';
+
+  let out =
+    '<div class="res-header ' +
+    headerCls +
+    '" style="--res-accent:' +
+    accent +
+    '">' +
+    '<h1 style="color:' +
+    accent +
+    '">' +
+    data.name +
+    '</h1>' +
+    '<div class="res-headline">' +
+    data.headline +
+    '</div>' +
+    '<div class="res-contact">' +
+    data.contact +
+    '</div>' +
+    '</div>';
+
+  for (let i = 0; i < data.sections.length; i++) {
+    const sec = data.sections[i];
+    out +=
+      '<div class="res-section">' +
+      '<h2 class="' +
+      headingCls +
+      '" style="color:' +
+      accent +
+      ';border-color:' +
+      accent +
+      '">' +
+      sec.title +
+      '</h2>';
+
+    if (sec.type === 'text') {
+      out += '<p>' + sec.body + '</p>';
+    } else if (sec.type === 'kv') {
+      for (let k = 0; k < sec.lines.length; k++) {
+        out +=
+          '<p><strong>' +
+          sec.lines[k][0] +
+          ':</strong> ' +
+          sec.lines[k][1] +
+          '</p>';
+      }
+    } else if (sec.type === 'role') {
+      out +=
+        '<div class="res-block">' +
+        '<div class="res-row"><strong>' +
+        sec.role +
+        '</strong><span>' +
+        sec.meta +
+        '</span></div>' +
+        '<div class="res-subrow"><span>' +
+        sec.org +
+        '</span><span></span></div>';
+      if (sec.bullets && sec.bullets.length) {
+        out += '<ul>';
+        for (let b = 0; b < sec.bullets.length; b++) {
+          out += '<li>' + sec.bullets[b] + '</li>';
+        }
+        out += '</ul>';
+      }
+      out += '</div>';
+    } else if (sec.type === 'edu') {
+      out +=
+        '<div class="res-block">' +
+        '<div class="res-row"><strong>' +
+        sec.degree +
+        '</strong><span>' +
+        sec.meta +
+        '</span></div>' +
+        '<div class="res-subrow"><span>' +
+        sec.school +
+        '</span><span></span></div>' +
+        '</div>';
+    }
+
+    out += '</div>';
+  }
+  return out;
+}
 
 export const TARGET_COMPANIES = [
   'Google',
@@ -139,6 +730,7 @@ export const DEFAULT_PROFILE = {
   location: 'Bengaluru, India',
   website: 'aaravmehta.dev',
   linkedin: 'linkedin.com/in/aaravmehta',
+  github: 'github.com/aaravmehta',
   summary:
     'Product-focused software engineer and interface designer with experience shipping React, Python/FastAPI, and PostgreSQL web applications. Combines clean visual systems with measurable performance and accessibility improvements.',
   skills: [
@@ -221,12 +813,45 @@ export const DEFAULT_PROFILE = {
       issuer: 'Anudip Foundation',
       year: '2025'
     }
-  ]
+  ],
+  achievements: [
+    {
+      id: 'ach-1',
+      title: 'Smart India Hackathon Finalist',
+      issuer: 'Ministry of Education',
+      year: '2025',
+      description: 'Placed in the top 5 teams nationwide for building an accessible job-matching tool.'
+    }
+  ],
+  languages: [
+    { id: 'lang-1', name: 'English', proficiency: 'Fluent' },
+    { id: 'lang-2', name: 'Hindi', proficiency: 'Native' }
+  ],
+  volunteering: [
+    {
+      id: 'vol-1',
+      role: 'Design & Web Mentor',
+      organization: 'Open Source Campus Club',
+      period: '2024 – Present',
+      description: 'Mentored 40+ juniors on React, Git workflows, and accessible UI fundamentals.'
+    }
+  ],
+  publications: []
 };
 
 export function buildResumeHtmlFromProfile(profile, options) {
-  const accent = (options && options.accentColor) || '#181A1F';
-  const targetRole = (options && options.jobTitle) || profile.headline || 'Software Engineer';
+  const tplId = (options && options.templateId) || 'software-it';
+  let tpl = RESUME_TEMPLATES[0];
+  for (let i = 0; i < RESUME_TEMPLATES.length; i++) {
+    if (RESUME_TEMPLATES[i].id === tplId) {
+      tpl = RESUME_TEMPLATES[i];
+      break;
+    }
+  }
+  const accent = (options && options.accentColor) || tpl.defaultAccent || '#181A1F';
+  const headerCls = tpl.headerVariant || 'res-header-centered';
+  const headingCls = tpl.headingVariant || 'res-h-rule';
+  const targetRole = (options && options.jobTitle) || profile.headline || tpl.sampleRole;
   const targetCompany = (options && options.company) || '';
   const jobDescription = (options && options.jobDescription) || '';
   const customPaste = (options && options.pastedContext) || '';
@@ -268,10 +893,10 @@ export function buildResumeHtmlFromProfile(profile, options) {
   const combinedSkills = profile.skills.concat(extraKeywords);
 
   let expHtml = '';
-  for (let i = 0; i < profile.experience.length; i++) {
+  for (let i = 0; i < (profile.experience || []).length; i++) {
     const item = profile.experience[i];
     let bulletsHtml = '';
-    for (let b = 0; b < item.bullets.length; b++) {
+    for (let b = 0; b < (item.bullets || []).length; b++) {
       bulletsHtml += '<li>' + item.bullets[b] + '</li>';
     }
     expHtml +=
@@ -286,14 +911,12 @@ export function buildResumeHtmlFromProfile(profile, options) {
       '</span><span>' +
       (item.location || '') +
       '</span></div>' +
-      '<ul>' +
-      bulletsHtml +
-      '</ul>' +
+      (bulletsHtml ? '<ul>' + bulletsHtml + '</ul>' : '') +
       '</div>';
   }
 
   let projHtml = '';
-  for (let i = 0; i < profile.projects.length; i++) {
+  for (let i = 0; i < (profile.projects || []).length; i++) {
     const proj = profile.projects[i];
     projHtml +=
       '<div class="res-block">' +
@@ -309,7 +932,7 @@ export function buildResumeHtmlFromProfile(profile, options) {
   }
 
   let eduHtml = '';
-  for (let i = 0; i < profile.education.length; i++) {
+  for (let i = 0; i < (profile.education || []).length; i++) {
     const edu = profile.education[i];
     eduHtml +=
       '<div class="res-block">' +
@@ -326,6 +949,20 @@ export function buildResumeHtmlFromProfile(profile, options) {
       '</div>';
   }
 
+  let certHtml = '';
+  for (let i = 0; i < (profile.certifications || []).length; i++) {
+    const cert = profile.certifications[i];
+    certHtml +=
+      '<div class="res-block">' +
+      '<div class="res-row"><strong>' +
+      cert.name +
+      '</strong><span>' +
+      (cert.year || '') +
+      '</span></div>' +
+      (cert.issuer ? '<div class="res-subrow"><span>' + cert.issuer + '</span><span></span></div>' : '') +
+      '</div>';
+  }
+
   const contactBits = [
     profile.email,
     profile.phone,
@@ -334,65 +971,51 @@ export function buildResumeHtmlFromProfile(profile, options) {
     profile.linkedin
   ].filter(Boolean);
 
-  return (
-    '<div class="res-header">' +
-    '<h1 style="color:' +
-    accent +
-    '">' +
-    (profile.fullName || 'Your Name') +
-    '</h1>' +
-    '<div class="res-headline">' +
-    targetRole +
-    '</div>' +
-    '<div class="res-contact">' +
-    contactBits.join('  •  ') +
-    '</div>' +
-    '</div>' +
-    '<div class="res-section">' +
-    '<h2 style="color:' +
-    accent +
-    ';border-bottom-color:' +
-    accent +
-    '">SUMMARY</h2>' +
-    '<p>' +
-    summaryText +
-    '</p>' +
-    '</div>' +
-    '<div class="res-section">' +
-    '<h2 style="color:' +
-    accent +
-    ';border-bottom-color:' +
-    accent +
-    '">EXPERIENCE</h2>' +
-    expHtml +
-    '</div>' +
-    '<div class="res-section">' +
-    '<h2 style="color:' +
-    accent +
-    ';border-bottom-color:' +
-    accent +
-    '">PROJECTS</h2>' +
-    projHtml +
-    '</div>' +
-    '<div class="res-section">' +
-    '<h2 style="color:' +
-    accent +
-    ';border-bottom-color:' +
-    accent +
-    '">SKILLS</h2>' +
-    '<p>' +
-    combinedSkills.join(', ') +
-    '</p>' +
-    '</div>' +
-    '<div class="res-section">' +
-    '<h2 style="color:' +
-    accent +
-    ';border-bottom-color:' +
-    accent +
-    '">EDUCATION</h2>' +
-    eduHtml +
-    '</div>'
-  );
+  const headingStyle = 'style="color:' + accent + ';border-color:' + accent + '"';
+  const sectionsMap = {
+    summary: summaryText
+      ? '<div class="res-section"><h2 class="' + headingCls + '" ' + headingStyle + '>' +
+        (tpl.id === 'management' ? 'EXECUTIVE SUMMARY' : tpl.id === 'graphic-design' ? 'PROFILE' : 'SUMMARY') +
+        '</h2><p>' + summaryText + '</p></div>'
+      : '',
+    experience: expHtml
+      ? '<div class="res-section"><h2 class="' + headingCls + '" ' + headingStyle + '>' +
+        (tpl.id === 'management' ? 'LEADERSHIP EXPERIENCE' : tpl.id === 'healthcare-edu' ? 'CLINICAL & PROFESSIONAL EXPERIENCE' : tpl.id === 'entry-level' ? 'EXPERIENCE & INTERNSHIPS' : 'EXPERIENCE') +
+        '</h2>' + expHtml + '</div>'
+      : '',
+    projects: projHtml
+      ? '<div class="res-section"><h2 class="' + headingCls + '" ' + headingStyle + '>' +
+        (tpl.id === 'product-design' ? 'SELECTED CASE STUDIES' : tpl.id === 'graphic-design' ? 'SELECTED PROJECTS & PORTFOLIO' : tpl.id === 'marketing' ? 'CAMPAIGN HIGHLIGHTS' : 'PROJECTS') +
+        '</h2>' + projHtml + '</div>'
+      : '',
+    skills: combinedSkills.length
+      ? '<div class="res-section"><h2 class="' + headingCls + '" ' + headingStyle + '>' +
+        (tpl.id === 'software-it' || tpl.id === 'data-analytics' ? 'TECHNICAL SKILLS' : tpl.id === 'management' ? 'CORE COMPETENCIES' : tpl.id === 'product-design' ? 'DESIGN STACK & METHODS' : tpl.id === 'marketing' ? 'MARKETING STACK & SKILLS' : 'SKILLS') +
+        '</h2><p>' + combinedSkills.join(', ') + '</p></div>'
+      : '',
+    education: eduHtml
+      ? '<div class="res-section"><h2 class="' + headingCls + '" ' + headingStyle + '>EDUCATION</h2>' + eduHtml + '</div>'
+      : '',
+    certifications: certHtml
+      ? '<div class="res-section"><h2 class="' + headingCls + '" ' + headingStyle + '>' +
+        (tpl.id === 'healthcare-edu' || tpl.id === 'finance' ? 'LICENSES & CERTIFICATIONS' : 'CERTIFICATIONS') +
+        '</h2>' + certHtml + '</div>'
+      : ''
+  };
+
+  let bodyHtml =
+    '<div class="res-header ' + headerCls + '">' +
+    '<h1 style="color:' + accent + '">' + (profile.fullName || 'Your Name') + '</h1>' +
+    '<div class="res-headline">' + targetRole + '</div>' +
+    '<div class="res-contact">' + contactBits.join('  |  ') + '</div>' +
+    '</div>';
+
+  const order = tpl.sectionOrder || ['summary', 'experience', 'projects', 'skills', 'education', 'certifications'];
+  for (let i = 0; i < order.length; i++) {
+    bodyHtml += sectionsMap[order[i]] || '';
+  }
+
+  return bodyHtml;
 }
 
 export const INITIAL_RESUMES = [
@@ -405,16 +1028,17 @@ export const INITIAL_RESUMES = [
     updatedAt: '2026-12-27T14:20:00Z',
     createdAt: '2026-12-20T09:15:00Z',
     settings: {
-      fontFamily: "'Plus Jakarta Sans', sans-serif",
-      fontSize: 13,
-      lineHeight: 1.5,
-      marginX: 44,
-      marginY: 40,
-      paragraphSpacing: 8,
+      fontFamily: "'Inter', sans-serif",
+      fontSize: 12.5,
+      lineHeight: 1.4,
+      marginX: 38,
+      marginY: 34,
+      paragraphSpacing: 6,
       accentColor: '#181A1F',
       paperSize: 'Letter'
     },
     html: buildResumeHtmlFromProfile(DEFAULT_PROFILE, {
+      templateId: 'software-it',
       jobTitle: 'Frontend Engineer',
       company: 'Stripe',
       accentColor: '#181A1F'
@@ -429,16 +1053,17 @@ export const INITIAL_RESUMES = [
     updatedAt: '2026-12-24T11:10:00Z',
     createdAt: '2026-12-18T16:40:00Z',
     settings: {
-      fontFamily: "'Bricolage Grotesque', sans-serif",
-      fontSize: 13,
-      lineHeight: 1.55,
+      fontFamily: "'Manrope', sans-serif",
+      fontSize: 12.5,
+      lineHeight: 1.5,
       marginX: 46,
-      marginY: 42,
-      paragraphSpacing: 10,
+      marginY: 40,
+      paragraphSpacing: 8,
       accentColor: '#373B44',
       paperSize: 'A4'
     },
     html: buildResumeHtmlFromProfile(DEFAULT_PROFILE, {
+      templateId: 'product-design',
       jobTitle: 'Product Designer',
       company: 'Figma',
       accentColor: '#373B44'
@@ -453,16 +1078,17 @@ export const INITIAL_RESUMES = [
     updatedAt: '2026-12-21T08:45:00Z',
     createdAt: '2026-12-12T10:00:00Z',
     settings: {
-      fontFamily: "'Lora', serif",
-      fontSize: 13,
-      lineHeight: 1.48,
+      fontFamily: "'Plus Jakarta Sans', sans-serif",
+      fontSize: 12.5,
+      lineHeight: 1.44,
       marginX: 42,
       marginY: 38,
-      paragraphSpacing: 8,
+      paragraphSpacing: 7,
       accentColor: '#181A1F',
       paperSize: 'Letter'
     },
     html: buildResumeHtmlFromProfile(DEFAULT_PROFILE, {
+      templateId: 'entry-level',
       jobTitle: 'Associate Software Engineer',
       company: 'Microsoft',
       accentColor: '#181A1F'

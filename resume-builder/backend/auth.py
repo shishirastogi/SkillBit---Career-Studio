@@ -58,12 +58,15 @@ def hash_token(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
-def create_access_token(data: dict) -> str:
+def create_access_token(data: dict, expires_delta: timedelta | None = None) -> str:
     to_encode = data.copy()
 
-    expire = datetime.now(timezone.utc) + timedelta(
-        minutes=ACCESS_TOKEN_EXPIRE_MINUTES
-    )
+    if expires_delta is not None:
+        expire = datetime.now(timezone.utc) + expires_delta
+    else:
+        expire = datetime.now(timezone.utc) + timedelta(
+            minutes=ACCESS_TOKEN_EXPIRE_MINUTES
+        )
 
     to_encode.update({"exp": expire})
 
@@ -98,6 +101,10 @@ class EmailRequest(BaseModel):
 class ResetPasswordRequest(BaseModel):
     token: str
     new_password: str
+
+
+class SessionPreferenceRequest(BaseModel):
+    staySignedIn: bool
 
 
 class VerifyOtpRequest(BaseModel):
@@ -484,6 +491,35 @@ def get_me(current_user: User = Depends(get_current_user)):
         "email": current_user.email,
         "defaultPaperSize": current_user.default_paper_size or "Letter",
         "avatarUrl": current_user.avatar_url or "",
+    }
+
+
+@router.post("/session-preference")
+def update_session_preference(
+    body: SessionPreferenceRequest,
+    current_user: User = Depends(get_current_user),
+):
+    if body.staySignedIn:
+        new_token = create_access_token(
+            {"sub": str(current_user.id), "email": current_user.email},
+            expires_delta=timedelta(days=30),
+        )
+        return {
+            "access_token": new_token,
+            "token_type": "bearer",
+            "staySignedIn": True,
+            "expiresInDays": 30,
+        }
+
+    new_token = create_access_token(
+        {"sub": str(current_user.id), "email": current_user.email},
+        expires_delta=timedelta(hours=12),
+    )
+    return {
+        "access_token": new_token,
+        "token_type": "bearer",
+        "staySignedIn": False,
+        "expiresInHours": 12,
     }
 
 

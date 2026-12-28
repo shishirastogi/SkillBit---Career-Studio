@@ -238,11 +238,11 @@ export default function Login({ onSuccess, onBack, initialError = '' }) {
                   </button>
                 </p>
               )}
-              <span className="auth-mode-note">
-                {isLiveBackendEnabled()
-                  ? 'Connected to FastAPI (' + getApiBaseUrl() + ')'
-                  : 'Instant Local Mode active — switch to FastAPI anytime in Settings'}
-              </span>
+              {!isLiveBackendEnabled() && (
+                <span className="auth-mode-note">
+                  Instant Local Mode active
+                </span>
+              )}
             </div>
           </>
         ) : (

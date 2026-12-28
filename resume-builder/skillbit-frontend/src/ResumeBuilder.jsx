@@ -5,7 +5,8 @@ import {
   RESUME_FONTS,
   RESUME_TEMPLATES,
   TARGET_COMPANIES,
-  buildResumeHtmlFromProfile
+  buildResumeHtmlFromProfile,
+  buildTemplatePreviewHtml
 } from './data.js';
 import { Icon, ThickSlider } from './ui.jsx';
 
@@ -23,6 +24,7 @@ export default function ResumeBuilder({
   const [sortBy, setSortBy] = useState('modified'); // 'modified' | 'created' | 'alpha'
   const [viewMode, setViewMode] = useState('grid'); // 'grid' | 'list'
   const [openMenuId, setOpenMenuId] = useState(null);
+  const [menuOpenUp, setMenuOpenUp] = useState(false);
   const [previewResume, setPreviewResume] = useState(null);
   const [showAllTemplates, setShowAllTemplates] = useState(false);
 
@@ -369,7 +371,7 @@ export default function ResumeBuilder({
       }
     }
     setWizardStep(1);
-    setJobTitle(tpl.category === 'Entry-Level' ? 'Software Engineer' : tpl.name + ' Specialist');
+    setJobTitle(tpl.sampleRole || (tpl.category === 'Entry-Level' ? 'Software Engineer' : tpl.name + ' Specialist'));
     setJobDescription('');
     setContextSource('profile');
     setWizardUploadFile(null);
@@ -378,7 +380,7 @@ export default function ResumeBuilder({
     setCustomCompany('');
     setSelectedTemplateId(tpl.id);
     setSelectedAccent(tpl.defaultAccent);
-    setSelectedFont(RESUME_FONTS[0].value);
+    setSelectedFont(tpl.defaultFont || RESUME_FONTS[0].value);
     setGenError('');
     setStage('wizard');
   }
@@ -476,7 +478,16 @@ export default function ResumeBuilder({
     const timer3 = setTimeout(() => {
       setGenProgress(100);
 
+      let tpl = RESUME_TEMPLATES[0];
+      for (let i = 0; i < RESUME_TEMPLATES.length; i++) {
+        if (RESUME_TEMPLATES[i].id === selectedTemplateId) {
+          tpl = RESUME_TEMPLATES[i];
+          break;
+        }
+      }
+      const tplDefaults = tpl.defaultSettings || {};
       const html = buildResumeHtmlFromProfile(profile, {
+        templateId: selectedTemplateId,
         jobTitle: jobTitle.trim() || profile.headline,
         company: targetCompany,
         jobDescription: jobDescription,
@@ -497,11 +508,11 @@ export default function ResumeBuilder({
         updatedAt: nowIso,
         settings: {
           fontFamily: selectedFont,
-          fontSize: 13,
-          lineHeight: 1.5,
-          marginX: 44,
-          marginY: 40,
-          paragraphSpacing: 8,
+          fontSize: tplDefaults.fontSize || 12.5,
+          lineHeight: tplDefaults.lineHeight || 1.44,
+          marginX: tplDefaults.marginX || 42,
+          marginY: tplDefaults.marginY || 38,
+          paragraphSpacing: tplDefaults.paragraphSpacing || 7,
           accentColor: selectedAccent,
           paperSize: defaultPaperSize || 'Letter'
         },
@@ -517,6 +528,39 @@ export default function ResumeBuilder({
       clearTimeout(timer2);
       clearTimeout(timer3);
     };
+  }
+
+  async function handleDownloadSavedResume(resume) {
+    setOpenMenuId(null);
+    setDashboardError('');
+
+    if (!isLiveBackendEnabled()) {
+      setPreviewResume(resume);
+      setTimeout(() => {
+        window.print();
+      }, 150);
+      return;
+    }
+
+    try {
+      const res = await api.post(
+        '/resumes/' + encodeURIComponent(resume.id) + '/export-pdf',
+        null,
+        { responseType: 'blob' }
+      );
+      const blob = new Blob([res.data], { type: 'application/pdf' });
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download =
+        ((resume.title || 'resume').trim().replace(/[^a-zA-Z0-9._-]+/g, '_') || 'resume') + '.pdf';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (err) {
+      setDashboardError('Failed to download PDF. Please try again.');
+    }
   }
 
   async function handleDeleteResume(id) {
@@ -643,6 +687,9 @@ export default function ResumeBuilder({
         for (let i = 0; i < subHeadings.length; i++) {
           subHeadings[i].style.color = value;
           subHeadings[i].style.borderBottomColor = value;
+          if (subHeadings[i].classList.contains('res-h-pip') || subHeadings[i].classList.contains('res-h-data')) {
+            subHeadings[i].style.borderLeftColor = value;
+          }
         }
       }
       return;
@@ -1357,24 +1404,20 @@ export default function ResumeBuilder({
                   className="rb-template-card"
                   onClick={() => openNewWizard(tpl.id)}
                 >
-                  <div className={'rb-mini-sheet layout-' + tpl.layoutStyle}>
-                    <div className="mini-head" />
-                    <div className="mini-sub" />
-                    <div className="mini-rule" />
-                    <div className="mini-line w-85" />
-                    <div className="mini-line w-70" />
-                    <div className="mini-rule light" />
-                    <div className="mini-line w-90" />
-                    <div className="mini-line w-60" />
-                    <div className="mini-pills">
-                      <span />
-                      <span />
-                      <span />
-                    </div>
+                  <div className="rb-mini-sheet">
+                    <div
+                      className="rb-mini-sheet-scale"
+                      style={{
+                        fontFamily: tpl.defaultFont,
+                        fontSize: (tpl.defaultSettings ? tpl.defaultSettings.fontSize : 12.5) + 'px',
+                        lineHeight: tpl.defaultSettings ? tpl.defaultSettings.lineHeight : 1.42
+                      }}
+                      dangerouslySetInnerHTML={{ __html: buildTemplatePreviewHtml(tpl) }}
+                    />
                   </div>
                   <div className="rb-template-meta">
                     <strong>{tpl.name}</strong>
-                    <span>{tpl.category}</span>
+                    <span>{tpl.sectionOrderLabel}</span>
                   </div>
                 </button>
               );
@@ -1493,7 +1536,17 @@ export default function ResumeBuilder({
                           className="rb-dots-btn"
                           onClick={(e) => {
                             e.stopPropagation();
-                            setOpenMenuId(openMenuId === res.id ? null : res.id);
+                            if (openMenuId === res.id) {
+                              setOpenMenuId(null);
+                              return;
+                            }
+                            const rect = e.currentTarget.getBoundingClientRect();
+                            const nearViewportBottom = window.innerHeight - rect.bottom < 195;
+                            const nearDocBottom =
+                              rect.bottom + window.scrollY + 195 >
+                              document.documentElement.scrollHeight;
+                            setMenuOpenUp(nearViewportBottom || nearDocBottom);
+                            setOpenMenuId(res.id);
                           }}
                           aria-label="Resume actions"
                         >
@@ -1502,7 +1555,7 @@ export default function ResumeBuilder({
 
                         {openMenuId === res.id && (
                           <div
-                            className="rb-action-popover"
+                            className={'rb-action-popover' + (menuOpenUp ? ' open-up' : '')}
                             onClick={(e) => e.stopPropagation()}
                           >
                             <button
@@ -1524,6 +1577,13 @@ export default function ResumeBuilder({
                             >
                               <Icon name="eye" size={16} />
                               <span>View</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDownloadSavedResume(res)}
+                            >
+                              <Icon name="download" size={16} />
+                              <span>Download PDF</span>
                             </button>
                             <button
                               type="button"
@@ -1571,7 +1631,17 @@ export default function ResumeBuilder({
                         className="rb-dots-btn"
                         onClick={(e) => {
                           e.stopPropagation();
-                          setOpenMenuId(openMenuId === res.id ? null : res.id);
+                          if (openMenuId === res.id) {
+                            setOpenMenuId(null);
+                            return;
+                          }
+                          const rect = e.currentTarget.getBoundingClientRect();
+                          const nearViewportBottom = window.innerHeight - rect.bottom < 195;
+                          const nearDocBottom =
+                            rect.bottom + window.scrollY + 195 >
+                            document.documentElement.scrollHeight;
+                          setMenuOpenUp(nearViewportBottom || nearDocBottom);
+                          setOpenMenuId(res.id);
                         }}
                       >
                         <Icon name="dots" size={18} />
@@ -1579,7 +1649,7 @@ export default function ResumeBuilder({
 
                       {openMenuId === res.id && (
                         <div
-                          className="rb-action-popover"
+                          className={'rb-action-popover' + (menuOpenUp ? ' open-up' : '')}
                           onClick={(e) => e.stopPropagation()}
                         >
                           <button
@@ -1601,6 +1671,13 @@ export default function ResumeBuilder({
                           >
                             <Icon name="eye" size={16} />
                             <span>View</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDownloadSavedResume(res)}
+                          >
+                            <Icon name="download" size={16} />
+                            <span>Download PDF</span>
                           </button>
                           <button
                             type="button"
@@ -1894,10 +1971,17 @@ export default function ResumeBuilder({
                             ? 'rb-tpl-pill active'
                             : 'rb-tpl-pill'
                         }
-                        onClick={() => setSelectedTemplateId(tpl.id)}
+                        onClick={() => {
+                          setSelectedTemplateId(tpl.id);
+                          setSelectedAccent(tpl.defaultAccent);
+                          if (tpl.defaultFont) {
+                            setSelectedFont(tpl.defaultFont);
+                          }
+                        }}
                       >
                         <strong>{tpl.name}</strong>
                         <span>{tpl.tagline}</span>
+                        <span className="rb-tpl-order">{tpl.sectionOrderLabel}</span>
                       </button>
                     );
                   })}
@@ -2173,7 +2257,8 @@ export default function ResumeBuilder({
                           fontSize: editorSettings.fontSize + 'px',
                           lineHeight: editorSettings.lineHeight,
                           padding: editorSettings.marginY + 'px ' + editorSettings.marginX + 'px',
-                          '--res-para-gap': editorSettings.paragraphSpacing + 'px'
+                          '--res-para-gap': editorSettings.paragraphSpacing + 'px',
+                          '--res-accent': editorSettings.accentColor
                         }}
                       />
                     </div>

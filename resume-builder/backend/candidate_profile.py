@@ -50,6 +50,36 @@ class CertificationPayload(BaseModel):
     year: str = ""
 
 
+class AchievementPayload(BaseModel):
+    id: Optional[str] = None
+    title: str = ""
+    issuer: str = ""
+    year: str = ""
+    description: str = ""
+
+
+class LanguagePayload(BaseModel):
+    id: Optional[str] = None
+    name: str = ""
+    proficiency: str = "Professional"
+
+
+class VolunteeringPayload(BaseModel):
+    id: Optional[str] = None
+    role: str = ""
+    organization: str = ""
+    period: str = ""
+    description: str = ""
+
+
+class PublicationPayload(BaseModel):
+    id: Optional[str] = None
+    title: str = ""
+    venue: str = ""
+    year: str = ""
+    url: str = ""
+
+
 class FullProfileRequest(BaseModel):
     fullName: Optional[str] = None
     headline: str = ""
@@ -58,12 +88,17 @@ class FullProfileRequest(BaseModel):
     location: str = ""
     website: str = ""
     linkedin: str = ""
+    github: str = ""
     summary: str = ""
     skills: list[str] = Field(default_factory=list)
     experience: list[ExperiencePayload] = Field(default_factory=list)
     education: list[EducationPayload] = Field(default_factory=list)
     projects: list[ProjectPayload] = Field(default_factory=list)
     certifications: list[CertificationPayload] = Field(default_factory=list)
+    achievements: list[AchievementPayload] = Field(default_factory=list)
+    languages: list[LanguagePayload] = Field(default_factory=list)
+    volunteering: list[VolunteeringPayload] = Field(default_factory=list)
+    publications: list[PublicationPayload] = Field(default_factory=list)
 
 
 def format_profile_response(user: User, profile: Profile) -> dict[str, Any]:
@@ -170,12 +205,17 @@ def format_profile_response(user: User, profile: Profile) -> dict[str, Any]:
         "location": profile.location or "",
         "website": profile.portfolio_url or "",
         "linkedin": profile.linkedin_url or "",
+        "github": profile.github_url or "",
         "summary": profile.summary or "",
         "skills": skills_list,
         "experience": experience_list,
         "education": education_list,
         "projects": projects_list,
         "certifications": certifications_list,
+        "achievements": list(profile.achievements or []),
+        "languages": list(profile.languages or []),
+        "volunteering": list(profile.volunteering or []),
+        "publications": list(profile.publications or []),
     }
 
 
@@ -215,6 +255,7 @@ def save_profile(
         profile.location = body.location.strip()[:150] or None
         profile.portfolio_url = body.website.strip()[:255] or None
         profile.linkedin_url = body.linkedin.strip()[:255] or None
+        profile.github_url = body.github.strip()[:255] or None
         profile.summary = body.summary.strip() or None
 
         # Replace skills cleanly (deduplicated case-insensitively)
@@ -315,6 +356,69 @@ def save_profile(
                     year=item.year.strip()[:20] or None,
                 )
             )
+
+        clean_achievements: list[dict[str, str]] = []
+        for idx, item in enumerate(body.achievements):
+            title_text = item.title.strip()
+            if not title_text:
+                continue
+            clean_achievements.append(
+                {
+                    "id": (item.id or f"ach-{idx + 1}").strip()[:60],
+                    "title": title_text[:200],
+                    "issuer": item.issuer.strip()[:160],
+                    "year": item.year.strip()[:20],
+                    "description": item.description.strip()[:600],
+                }
+            )
+        profile.achievements = clean_achievements
+
+        clean_languages: list[dict[str, str]] = []
+        for idx, item in enumerate(body.languages):
+            lang_name = item.name.strip()
+            if not lang_name:
+                continue
+            clean_languages.append(
+                {
+                    "id": (item.id or f"lang-{idx + 1}").strip()[:60],
+                    "name": lang_name[:80],
+                    "proficiency": (item.proficiency.strip() or "Professional")[:40],
+                }
+            )
+        profile.languages = clean_languages
+
+        clean_volunteering: list[dict[str, str]] = []
+        for idx, item in enumerate(body.volunteering):
+            role_text = item.role.strip()
+            org_text = item.organization.strip()
+            if not role_text and not org_text:
+                continue
+            clean_volunteering.append(
+                {
+                    "id": (item.id or f"vol-{idx + 1}").strip()[:60],
+                    "role": (role_text or "Volunteer")[:150],
+                    "organization": (org_text or "Organization")[:200],
+                    "period": item.period.strip()[:100],
+                    "description": item.description.strip()[:600],
+                }
+            )
+        profile.volunteering = clean_volunteering
+
+        clean_publications: list[dict[str, str]] = []
+        for idx, item in enumerate(body.publications):
+            title_text = item.title.strip()
+            if not title_text:
+                continue
+            clean_publications.append(
+                {
+                    "id": (item.id or f"pub-{idx + 1}").strip()[:60],
+                    "title": title_text[:220],
+                    "venue": item.venue.strip()[:180],
+                    "year": item.year.strip()[:20],
+                    "url": item.url.strip()[:300],
+                }
+            )
+        profile.publications = clean_publications
 
         db.commit()
         db.refresh(profile)

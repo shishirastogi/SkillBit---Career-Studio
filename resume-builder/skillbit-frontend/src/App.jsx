@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import api, { isLiveBackendEnabled } from './api.js';
+import api, { getActiveAuthToken, isLiveBackendEnabled } from './api.js';
 import { DEFAULT_PROFILE, INITIAL_RESUMES } from './data.js';
 import Hero from './Hero.jsx';
 import Login from './Login.jsx';
@@ -17,12 +17,17 @@ const EMPTY_PROFILE = {
   location: '',
   website: '',
   linkedin: '',
+  github: '',
   summary: '',
   skills: [],
   experience: [],
   education: [],
   projects: [],
-  certifications: []
+  certifications: [],
+  achievements: [],
+  languages: [],
+  volunteering: [],
+  publications: []
 };
 
 function readStoredJson(key, fallback) {
@@ -35,15 +40,76 @@ function readStoredJson(key, fallback) {
   }
 }
 
+function readStoredAuthUser() {
+  try {
+    const sessionRaw = sessionStorage.getItem('skillbit_user');
+    if (sessionRaw) {
+      return JSON.parse(sessionRaw);
+    }
+    const untilRaw = localStorage.getItem('skillbit_stay_signed_in_until');
+    if (untilRaw) {
+      const untilMs = Number(untilRaw);
+      if (!Number.isNaN(untilMs) && Date.now() > untilMs) {
+        localStorage.removeItem('skillbit_user');
+        localStorage.removeItem('skillbit_token');
+        localStorage.removeItem('skillbit_stay_signed_in_until');
+        return null;
+      }
+    }
+    const localRaw = localStorage.getItem('skillbit_user');
+    if (!localRaw) return null;
+    return JSON.parse(localRaw);
+  } catch (err) {
+    return null;
+  }
+}
+
+function clearStoredAuth() {
+  sessionStorage.removeItem('skillbit_user');
+  sessionStorage.removeItem('skillbit_token');
+  localStorage.removeItem('skillbit_user');
+  localStorage.removeItem('skillbit_token');
+  localStorage.removeItem('skillbit_stay_signed_in_until');
+}
+
+function persistAuthUser(userObj, persistent) {
+  const safeUser = {
+    name: userObj.name,
+    email: userObj.email,
+    token: userObj.token,
+    avatarUrl: userObj.avatarUrl || ''
+  };
+  if (persistent) {
+    sessionStorage.removeItem('skillbit_user');
+    sessionStorage.removeItem('skillbit_token');
+    localStorage.setItem('skillbit_user', JSON.stringify(safeUser));
+    if (userObj.token) {
+      localStorage.setItem('skillbit_token', userObj.token);
+    }
+    const thirtyDaysMs = 30 * 24 * 60 * 60 * 1000;
+    localStorage.setItem('skillbit_stay_signed_in_until', String(Date.now() + thirtyDaysMs));
+  } else {
+    localStorage.removeItem('skillbit_user');
+    localStorage.removeItem('skillbit_token');
+    localStorage.removeItem('skillbit_stay_signed_in_until');
+    sessionStorage.setItem('skillbit_user', JSON.stringify(safeUser));
+    if (userObj.token) {
+      sessionStorage.setItem('skillbit_token', userObj.token);
+    }
+  }
+}
+
 export default function App() {
   const liveMode = isLiveBackendEnabled();
 
-  const [user, setUser] = useState(() => readStoredJson('skillbit_user', null));
+  const [user, setUser] = useState(() => readStoredAuthUser());
   // 'hero' | 'login' | 'resume' | 'analysis' | 'profile' | 'settings'
   const [activeView, setActiveView] = useState('hero');
   const [viewPhase, setViewPhase] = useState('enter'); // 'enter' | 'exit'
   const [postLoginTarget, setPostLoginTarget] = useState('resume');
   const [googleError, setGoogleError] = useState('');
+  const [showStaySignedInModal, setShowStaySignedInModal] = useState(false);
+  const [savingSessionChoice, setSavingSessionChoice] = useState(false);
   const transitionTimerRef = useRef(null);
 
   // Animated top-right dropdown state
@@ -84,7 +150,7 @@ export default function App() {
 
   async function loadLiveWorkspace(tokenOverride) {
     if (!isLiveBackendEnabled()) return false;
-    const token = tokenOverride || localStorage.getItem('skillbit_token');
+    const token = tokenOverride || getActiveAuthToken();
     if (!token) return false;
 
     setWorkspaceLoading(true);
@@ -98,10 +164,8 @@ export default function App() {
         token: token
       };
       setUser(verifiedUser);
-      localStorage.setItem(
-        'skillbit_user',
-        JSON.stringify({ name: verifiedUser.name, email: verifiedUser.email, token: token })
-      );
+      const isPersistent = Boolean(localStorage.getItem('skillbit_stay_signed_in_until'));
+      persistAuthUser(verifiedUser, isPersistent);
       if (meRes.data.defaultPaperSize) {
         setDefaultPaperSize(meRes.data.defaultPaperSize);
         localStorage.setItem('skillbit_paper_size', meRes.data.defaultPaperSize);
@@ -123,8 +187,7 @@ export default function App() {
         setProfile(EMPTY_PROFILE);
         setResumes([]);
         setReports([]);
-        localStorage.removeItem('skillbit_user');
-        localStorage.removeItem('skillbit_token');
+        clearStoredAuth();
       }
       return false;
     } finally {
@@ -172,13 +235,16 @@ export default function App() {
     if (hash.indexOf('#google_token=') === 0) {
       const token = decodeURIComponent(hash.replace('#google_token=', ''));
       if (token) {
-        localStorage.setItem('skillbit_token', token);
+        // Store temporarily in sessionStorage until user answers "Stay signed in?"
+        persistAuthUser({ name: 'Google User', email: 'Authenticated via Google', token: token }, false);
         window.history.replaceState(null, '', window.location.pathname);
         if (isLiveBackendEnabled()) {
           loadLiveWorkspace(token).then((ok) => {
             if (ok) {
               setActiveView('resume');
+              setShowStaySignedInModal(true);
             } else {
+              clearStoredAuth();
               setGoogleError('Google sign-in token could not be verified.');
               setActiveView('login');
             }
@@ -190,14 +256,14 @@ export default function App() {
             token: token
           };
           setUser(signedIn);
-          localStorage.setItem('skillbit_user', JSON.stringify(signedIn));
           setActiveView('resume');
+          setShowStaySignedInModal(true);
         }
         return;
       }
     }
 
-    if (isLiveBackendEnabled() && localStorage.getItem('skillbit_token')) {
+    if (isLiveBackendEnabled() && getActiveAuthToken()) {
       loadLiveWorkspace();
     }
   }, []);
@@ -259,28 +325,51 @@ export default function App() {
   async function handleAuthSuccess(loggedUser) {
     setGoogleError('');
     setUser(loggedUser);
-    localStorage.setItem(
-      'skillbit_user',
-      JSON.stringify({
-        name: loggedUser.name,
-        email: loggedUser.email,
-        token: loggedUser.token
-      })
-    );
-    if (loggedUser.token) {
-      localStorage.setItem('skillbit_token', loggedUser.token);
-    }
+    // Default safely to session-only storage until user answers the "Stay signed in?" prompt
+    persistAuthUser(loggedUser, false);
     if (isLiveBackendEnabled() && loggedUser.token) {
       await loadLiveWorkspace(loggedUser.token);
     }
     transitionToView(postLoginTarget || 'resume');
+    setShowStaySignedInModal(true);
+  }
+
+  async function handleSessionPreferenceChoice(staySignedIn) {
+    if (!user) {
+      setShowStaySignedInModal(false);
+      return;
+    }
+
+    setSavingSessionChoice(true);
+    try {
+      let updatedToken = user.token || getActiveAuthToken() || '';
+      if (isLiveBackendEnabled() && updatedToken) {
+        const res = await api.post(
+          '/auth/session-preference',
+          { staySignedIn: staySignedIn },
+          { headers: { Authorization: 'Bearer ' + updatedToken } }
+        );
+        if (res.data && res.data.access_token) {
+          updatedToken = res.data.access_token;
+        }
+      }
+      const nextUser = { ...user, token: updatedToken };
+      setUser(nextUser);
+      persistAuthUser(nextUser, staySignedIn);
+    } catch (err) {
+      // Fallback: apply chosen browser storage mode cleanly
+      persistAuthUser(user, staySignedIn);
+    } finally {
+      setSavingSessionChoice(false);
+      setShowStaySignedInModal(false);
+    }
   }
 
   function handleLogout() {
     setUser(null);
     setGoogleError('');
-    localStorage.removeItem('skillbit_user');
-    localStorage.removeItem('skillbit_token');
+    setShowStaySignedInModal(false);
+    clearStoredAuth();
     if (isLiveBackendEnabled()) {
       setProfile(EMPTY_PROFILE);
       setResumes([]);
@@ -495,14 +584,8 @@ export default function App() {
             user={user}
             onUserUpdated={(nextUser) => {
               setUser(nextUser);
-              localStorage.setItem(
-                'skillbit_user',
-                JSON.stringify({
-                  name: nextUser.name,
-                  email: nextUser.email,
-                  token: nextUser.token
-                })
-              );
+              const isPersistent = Boolean(localStorage.getItem('skillbit_stay_signed_in_until'));
+              persistAuthUser(nextUser, isPersistent);
               setProfile({ ...profile, email: nextUser.email });
             }}
             defaultPaperSize={defaultPaperSize}
@@ -515,6 +598,44 @@ export default function App() {
           />
         )}
       </main>
+
+      {showStaySignedInModal && (
+        <div
+          className="session-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="stay-signed-in-title"
+        >
+          <div className="session-modal-card">
+            <div className="session-modal-icon">
+              <Icon name="check" size={22} />
+            </div>
+            <h2 id="stay-signed-in-title">Stay signed in?</h2>
+            <p>
+              Would you like to stay signed in on this device for <strong>30 days</strong>?
+              If not, you will be logged out automatically when your current browser session ends.
+            </p>
+            <div className="session-modal-actions">
+              <button
+                type="button"
+                className="session-btn-secondary"
+                disabled={savingSessionChoice}
+                onClick={() => handleSessionPreferenceChoice(false)}
+              >
+                No, this session only
+              </button>
+              <button
+                type="button"
+                className="session-btn-primary"
+                disabled={savingSessionChoice}
+                onClick={() => handleSessionPreferenceChoice(true)}
+              >
+                {savingSessionChoice ? 'Saving...' : 'Yes, stay signed in (30 days)'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

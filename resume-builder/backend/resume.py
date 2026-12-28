@@ -48,14 +48,135 @@ DEFAULT_RESUME_SETTINGS: dict[str, Any] = {
 
 ALLOWED_CLASSES = {
     "res-header",
+    "res-header-centered",
+    "res-header-editorial",
+    "res-header-exec",
+    "res-header-minimal",
+    "res-header-spec",
+    "res-header-accent-top",
+    "res-header-harvard",
+    "res-header-split",
+    "res-header-classic",
     "res-headline",
     "res-contact",
     "res-section",
+    "res-h-rule",
+    "res-h-editorial",
+    "res-h-exec",
+    "res-h-minimal",
+    "res-h-band",
+    "res-h-pip",
+    "res-h-harvard",
+    "res-h-data",
+    "res-h-classic",
     "res-block",
     "res-row",
     "res-subrow",
     "res-muted",
     "resume-page-break",
+}
+
+TEMPLATE_SPECS: dict[str, dict[str, Any]] = {
+    "software-it": {
+        "header_cls": "res-header-centered",
+        "heading_cls": "res-h-rule",
+        "font_size": 12.5,
+        "line_height": 1.4,
+        "margin_x": 38,
+        "margin_y": 34,
+        "para_spacing": 6,
+        "order": ["summary", "skills", "experience", "projects", "education", "certifications"],
+    },
+    "graphic-design": {
+        "header_cls": "res-header-editorial",
+        "heading_cls": "res-h-editorial",
+        "font_size": 12.5,
+        "line_height": 1.48,
+        "margin_x": 44,
+        "margin_y": 38,
+        "para_spacing": 8,
+        "order": ["summary", "projects", "experience", "skills", "education", "certifications"],
+    },
+    "management": {
+        "header_cls": "res-header-exec",
+        "heading_cls": "res-h-exec",
+        "font_size": 12,
+        "line_height": 1.46,
+        "margin_x": 48,
+        "margin_y": 42,
+        "para_spacing": 8,
+        "order": ["summary", "experience", "skills", "education", "certifications", "projects"],
+    },
+    "product-design": {
+        "header_cls": "res-header-minimal",
+        "heading_cls": "res-h-minimal",
+        "font_size": 12.5,
+        "line_height": 1.5,
+        "margin_x": 46,
+        "margin_y": 40,
+        "para_spacing": 8,
+        "order": ["summary", "projects", "experience", "skills", "education", "certifications"],
+    },
+    "engineering": {
+        "header_cls": "res-header-spec",
+        "heading_cls": "res-h-band",
+        "font_size": 12,
+        "line_height": 1.42,
+        "margin_x": 38,
+        "margin_y": 36,
+        "para_spacing": 6,
+        "order": ["summary", "skills", "experience", "projects", "education", "certifications"],
+    },
+    "marketing": {
+        "header_cls": "res-header-accent-top",
+        "heading_cls": "res-h-pip",
+        "font_size": 12.5,
+        "line_height": 1.46,
+        "margin_x": 42,
+        "margin_y": 38,
+        "para_spacing": 7,
+        "order": ["summary", "experience", "projects", "skills", "education", "certifications"],
+    },
+    "finance": {
+        "header_cls": "res-header-harvard",
+        "heading_cls": "res-h-harvard",
+        "font_size": 13.5,
+        "line_height": 1.38,
+        "margin_x": 46,
+        "margin_y": 40,
+        "para_spacing": 5,
+        "order": ["experience", "education", "certifications", "skills", "projects", "summary"],
+    },
+    "data-analytics": {
+        "header_cls": "res-header-split",
+        "heading_cls": "res-h-data",
+        "font_size": 12.5,
+        "line_height": 1.42,
+        "margin_x": 40,
+        "margin_y": 36,
+        "para_spacing": 6,
+        "order": ["summary", "skills", "experience", "projects", "education", "certifications"],
+    },
+    "healthcare-edu": {
+        "header_cls": "res-header-classic",
+        "heading_cls": "res-h-classic",
+        "font_size": 12.5,
+        "line_height": 1.46,
+        "margin_x": 44,
+        "margin_y": 40,
+        "para_spacing": 7,
+        "order": ["certifications", "summary", "experience", "education", "skills", "projects"],
+    },
+    "entry-level": {
+        "header_cls": "res-header-centered",
+        "heading_cls": "res-h-rule",
+        "font_size": 12.5,
+        "line_height": 1.44,
+        "margin_x": 42,
+        "margin_y": 38,
+        "para_spacing": 7,
+        "order": ["education", "projects", "skills", "experience", "summary", "certifications"],
+    },
 }
 
 ALLOWED_TAGS = {
@@ -76,8 +197,9 @@ ALLOWED_CSS_PROPS = {
     "line-height", "letter-spacing", "white-space",
     "margin", "margin-top", "margin-bottom", "margin-left", "margin-right",
     "padding", "padding-top", "padding-bottom", "padding-left", "padding-right",
-    "border", "border-top", "border-bottom", "border-bottom-color",
-    "border-left", "border-right", "border-collapse", "width", "vertical-align",
+    "border", "border-color", "border-top", "border-top-color",
+    "border-bottom", "border-bottom-color",
+    "border-left", "border-left-color", "border-right", "border-collapse", "width", "vertical-align",
 }
 LEGACY_FONT_SIZES = {
     "1": "8pt",
@@ -651,9 +773,15 @@ def generate_resume(
     source_mode = body.contextSource.strip().lower() or "profile"
     user_paper = current_user.default_paper_size or "Letter"
 
+    tpl_spec = TEMPLATE_SPECS.get(template_id, TEMPLATE_SPECS["software-it"])
     settings = normalize_settings(
         {
             "fontFamily": body.fontFamily,
+            "fontSize": tpl_spec["font_size"],
+            "lineHeight": tpl_spec["line_height"],
+            "marginX": tpl_spec["margin_x"],
+            "marginY": tpl_spec["margin_y"],
+            "paragraphSpacing": tpl_spec["para_spacing"],
             "accentColor": accent,
             "paperSize": user_paper,
         },
@@ -790,12 +918,17 @@ def generate_resume(
             "phone": profile.phone,
             "location": profile.location,
             "linkedin": profile.linkedin_url,
+            "github": profile.github_url,
             "portfolio": profile.portfolio_url,
             "skills": profile_skills,
             "experience": exp_payload,
             "projects": proj_payload,
             "education": edu_payload,
             "certifications": cert_payload,
+            "achievements": list(profile.achievements or []),
+            "languages": list(profile.languages or []),
+            "volunteering": list(profile.volunteering or []),
+            "publications": list(profile.publications or []),
         }
 
     # Generate structured tailored resume using Groq LLM
@@ -831,18 +964,65 @@ def generate_resume(
 
     contact_bits = [b for b in [email, phone, location, portfolio, linkedin, github] if b]
 
+    tpl_spec = TEMPLATE_SPECS.get(template_id, TEMPLATE_SPECS["software-it"])
+    header_cls = tpl_spec["header_cls"]
+    heading_cls = tpl_spec["heading_cls"]
+    heading_style = f'style="color:{accent};border-color:{accent}"'
+
+    summary_title = (
+        "EXECUTIVE SUMMARY"
+        if template_id == "management"
+        else ("PROFILE" if template_id == "graphic-design" else "SUMMARY")
+    )
+    exp_title = (
+        "LEADERSHIP EXPERIENCE"
+        if template_id == "management"
+        else (
+            "CLINICAL & PROFESSIONAL EXPERIENCE"
+            if template_id == "healthcare-edu"
+            else ("EXPERIENCE & INTERNSHIPS" if template_id == "entry-level" else "EXPERIENCE")
+        )
+    )
+    proj_title = (
+        "SELECTED CASE STUDIES"
+        if template_id == "product-design"
+        else (
+            "SELECTED PROJECTS & PORTFOLIO"
+            if template_id == "graphic-design"
+            else ("CAMPAIGN HIGHLIGHTS" if template_id == "marketing" else "PROJECTS")
+        )
+    )
+    skills_title = (
+        "TECHNICAL SKILLS"
+        if template_id in {"software-it", "data-analytics", "engineering"}
+        else (
+            "CORE COMPETENCIES"
+            if template_id == "management"
+            else (
+                "DESIGN STACK & METHODS"
+                if template_id == "product-design"
+                else ("MARKETING STACK & SKILLS" if template_id == "marketing" else "SKILLS")
+            )
+        )
+    )
+    cert_title = (
+        "LICENSES & CERTIFICATIONS"
+        if template_id in {"healthcare-edu", "finance"}
+        else "CERTIFICATIONS"
+    )
+
     header_html = (
-        '<div class="res-header">'
+        f'<div class="res-header {header_cls}">'
         f'<h1 style="color:{accent}">{html_escape(full_name)}</h1>'
         f'<div class="res-headline">{html_escape(role_title)}</div>'
-        f'<div class="res-contact">{html_escape("  •  ".join(contact_bits))}</div>'
+        f'<div class="res-contact">{html_escape("  |  ".join(contact_bits))}</div>'
         "</div>"
     )
 
     summary_text = structured.professional_summary.strip()
     summary_section = (
         '<div class="res-section">'
-        f'<h2 style="color:{accent};border-bottom-color:{accent}">SUMMARY</h2>'
+        f'<h2 class="{heading_cls}" {heading_style}>{summary_title}</h2>'
         f"<p>{html_escape(summary_text)}</p>"
         "</div>"
         if summary_text
@@ -869,7 +1049,7 @@ def generate_resume(
         )
     exp_section = (
         '<div class="res-section">'
-        f'<h2 style="color:{accent};border-bottom-color:{accent}">EXPERIENCE</h2>'
+        f'<h2 class="{heading_cls}" {heading_style}>{exp_title}</h2>'
         f"{exp_html}"
         "</div>"
         if exp_html
@@ -894,7 +1074,7 @@ def generate_resume(
         )
     proj_section = (
         '<div class="res-section">'
-        f'<h2 style="color:{accent};border-bottom-color:{accent}">PROJECTS</h2>'
+        f'<h2 class="{heading_cls}" {heading_style}>{proj_title}</h2>'
         f"{proj_html}"
         "</div>"
         if proj_html
@@ -912,7 +1092,7 @@ def generate_resume(
                 skills_lines += f"<p>{html_escape(', '.join(items))}</p>"
     skills_section = (
         '<div class="res-section">'
-        f'<h2 style="color:{accent};border-bottom-color:{accent}">SKILLS</h2>'
+        f'<h2 class="{heading_cls}" {heading_style}>{skills_title}</h2>'
         f"{skills_lines}"
         "</div>"
         if skills_lines
@@ -932,7 +1112,7 @@ def generate_resume(
         )
     edu_section = (
         '<div class="res-section">'
-        f'<h2 style="color:{accent};border-bottom-color:{accent}">EDUCATION</h2>'
+        f'<h2 class="{heading_cls}" {heading_style}>EDUCATION</h2>'
         f"{edu_html}"
         "</div>"
         if edu_html
@@ -950,22 +1130,22 @@ def generate_resume(
         )
     cert_section = (
         '<div class="res-section">'
-        f'<h2 style="color:{accent};border-bottom-color:{accent}">CERTIFICATIONS</h2>'
+        f'<h2 class="{heading_cls}" {heading_style}>{cert_title}</h2>'
         f"{cert_html}"
         "</div>"
         if cert_html
         else ""
     )
 
-    # Template-aware section order for the 10 frontend templates
-    if template_id == "entry-level":
-        ordered_sections = [summary_section, edu_section, proj_section, skills_section, exp_section, cert_section]
-    elif template_id == "healthcare-edu":
-        ordered_sections = [summary_section, edu_section, cert_section, exp_section, skills_section, proj_section]
-    elif template_id in {"management", "finance"}:
-        ordered_sections = [summary_section, exp_section, edu_section, skills_section, cert_section, proj_section]
-    else:
-        ordered_sections = [summary_section, exp_section, proj_section, skills_section, edu_section, cert_section]
+    sections_map = {
+        "summary": summary_section,
+        "experience": exp_section,
+        "projects": proj_section,
+        "skills": skills_section,
+        "education": edu_section,
+        "certifications": cert_section,
+    }
+    ordered_sections = [sections_map[key] for key in tpl_spec["order"] if key in sections_map]
 
     raw_html = header_html + "".join(ordered_sections)
 
@@ -1391,6 +1571,15 @@ def export_resume_pdf(
         color: #181a1f;
     }}
     .res-header {{ margin-bottom: {para_gap_pt + 6:.2f}pt; }}
+    .res-header-centered, .res-header-harvard, .res-header-classic {{ text-align: center; }}
+    .res-header-editorial {{ border-left: 3pt solid {accent_color}; padding-left: 9pt; text-align: left; }}
+    .res-header-exec {{ text-align: center; border-top: 1.5pt solid {accent_color}; border-bottom: 1.5pt solid {accent_color}; padding: 7pt 0; }}
+    .res-header-minimal {{ border-bottom: 0.75pt solid #d0d5dd; padding-bottom: 7pt; text-align: left; }}
+    .res-header-spec {{ border-bottom: 1.8pt solid {accent_color}; padding-bottom: 6pt; text-align: left; }}
+    .res-header-accent-top {{ border-top: 3pt solid {accent_color}; padding-top: 8pt; text-align: left; }}
+    .res-header-harvard {{ border-bottom: 0.75pt solid {accent_color}; padding-bottom: 6pt; }}
+    .res-header-split {{ border-bottom: 1pt solid #e2e8f0; padding-bottom: 6pt; text-align: left; }}
+    .res-header-classic {{ border-bottom: 0.75pt solid #cbd5e1; padding-bottom: 6pt; }}
     .res-header h1, h1 {{
         font-size: {base_font_pt * 2.0:.2f}pt;
         font-weight: bold;
@@ -1419,6 +1608,14 @@ def export_resume_pdf(
         padding-bottom: 2pt;
         margin: 8pt 0 4pt 0;
     }}
+    h2.res-h-editorial {{ border-bottom: 2pt solid {accent_color}; padding-bottom: 2.5pt; letter-spacing: 1.1pt; }}
+    h2.res-h-exec {{ border-top: 0.6pt solid #cbd5e1; border-bottom: 0.9pt solid {accent_color}; padding: 3pt 0 2pt 0; }}
+    h2.res-h-minimal {{ border-bottom: 0.6pt solid #d0d5dd; letter-spacing: 1.2pt; font-size: {base_font_pt * 0.84:.2f}pt; }}
+    h2.res-h-band {{ background-color: #f3f4f6; border-bottom: 1pt solid {accent_color}; padding: 2.5pt 5pt; }}
+    h2.res-h-pip {{ border-bottom: none; border-left: 2.5pt solid {accent_color}; padding-left: 6pt; padding-bottom: 0; }}
+    h2.res-h-harvard {{ border-bottom: 0.75pt solid {accent_color}; letter-spacing: 0.5pt; padding-bottom: 1.5pt; }}
+    h2.res-h-data {{ border-bottom: 0.75pt solid #cbd5e1; border-left: 2.5pt solid {accent_color}; padding: 1pt 0 2pt 6pt; }}
+    h2.res-h-classic {{ border-bottom: 0.75pt solid {accent_color}; letter-spacing: 0.9pt; }}
     .res-section p, p {{ margin: 0 0 {para_gap_pt:.2f}pt 0; }}
     .res-block {{ margin-bottom: {para_gap_pt + 2:.2f}pt; }}
     .res-row, .res-subrow {{ width: 100%; margin-bottom: 1.5pt; }}

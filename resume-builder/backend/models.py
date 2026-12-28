@@ -77,6 +77,10 @@ class Profile(Base):
     linkedin_url: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     github_url: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     portfolio_url: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    achievements: Mapped[Optional[list[dict[str, Any]]]] = mapped_column(JSONB, nullable=True)
+    languages: Mapped[Optional[list[dict[str, Any]]]] = mapped_column(JSONB, nullable=True)
+    volunteering: Mapped[Optional[list[dict[str, Any]]]] = mapped_column(JSONB, nullable=True)
+    publications: Mapped[Optional[list[dict[str, Any]]]] = mapped_column(JSONB, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )

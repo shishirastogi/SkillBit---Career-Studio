@@ -1,4 +1,5 @@
 
+import base64
 from datetime import datetime, timedelta, timezone
 import hashlib
 import json
@@ -10,19 +11,18 @@ from urllib.request import Request, urlopen
 
 import jwt
 from pwdlib import PasswordHash
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
+from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, UploadFile, status
 from fastapi.responses import RedirectResponse
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
 from pydantic import BaseModel, EmailStr
 
 from database import SessionLocal
-from models import PendingRegistration, User
+from models import Analysis, JobDescription, PendingRegistration, Profile, Resume, User
 from email_service import (
     is_smtp_configured,
     send_otp_email,
     send_reset_password_email,
-    send_verification_email,
 )
 
 
@@ -103,6 +103,20 @@ class ResetPasswordRequest(BaseModel):
 class VerifyOtpRequest(BaseModel):
     email: EmailStr
     otp: str
+
+
+class UserSettingsRequest(BaseModel):
+    defaultPaperSize: str
+
+
+class ChangeEmailRequest(BaseModel):
+    newEmail: EmailStr
+    currentPassword: str
+
+
+class ChangePasswordRequest(BaseModel):
+    currentPassword: str
+    newPassword: str
 
 
 MAX_OTP_ATTEMPTS = 5
@@ -194,9 +208,9 @@ def register(
     }
 
 
-# Step 2 of Registration: Verify OTP and ONLY THEN create the User in PostgreSQL
-@router.post("/verify-registration-otp", status_code=status.HTTP_201_CREATED)
-def verify_registration_otp(data: VerifyOtpRequest, db: Session = Depends(get_db)):
+# Step 2 of Registration: Verify OTP, create User in PostgreSQL, and issue JWT
+@router.post("/verify-otp", status_code=status.HTTP_201_CREATED)
+def verify_otp(data: VerifyOtpRequest, db: Session = Depends(get_db)):
     normalized_email = data.email.strip().lower()
     pending = (
         db.query(PendingRegistration)
@@ -253,11 +267,16 @@ def verify_registration_otp(data: VerifyOtpRequest, db: Session = Depends(get_db
     db.commit()
     db.refresh(new_user)
 
+    access_token = create_access_token(data={"sub": str(new_user.id)})
+
     return {
-        "message": "Email verified and account created! You can now log in.",
-        "user_id": new_user.id,
-        "full_name": new_user.full_name,
-        "email": new_user.email,
+        "access_token": access_token,
+        "token_type": "bearer",
+        "user": {
+            "name": new_user.full_name,
+            "email": new_user.email,
+            "avatarUrl": new_user.avatar_url or "",
+        },
     }
 
 
@@ -312,44 +331,6 @@ def resend_otp(
     }
 
 
-@router.get("/verify-email")
-def verify_email(token: str, db: Session = Depends(get_db)):
-    hashed = hash_token(token)
-    user = db.query(User).filter(User.verification_token == hashed).first()
-
-    if not user or not user.verification_token_expires_at:
-        raise HTTPException(status_code=400, detail="Invalid verification link")
-
-    if user.verification_token_expires_at < datetime.now(timezone.utc):
-        raise HTTPException(status_code=400, detail="Verification link has expired")
-
-    user.is_verified = True
-    user.verification_token = None
-    user.verification_token_expires_at = None
-    db.commit()
-
-    return {"message": "Email verified successfully. You can now log in."}
-
-
-@router.post("/resend-verification")
-def resend_verification(
-    data: EmailRequest,
-    background_tasks: BackgroundTasks,
-    db: Session = Depends(get_db),
-):
-    normalized_email = data.email.strip().lower()
-    user = db.query(User).filter(User.email == normalized_email).first()
-
-    if user and not user.is_verified:
-        raw_token = secrets.token_urlsafe(32)
-        user.verification_token = hash_token(raw_token)
-        user.verification_token_expires_at = datetime.now(timezone.utc) + timedelta(hours=24)
-        db.commit()
-        background_tasks.add_task(send_verification_email, user.email, raw_token)
-
-    return {"message": "If that account exists and is unverified, a verification email has been sent."}
-
-
 @router.post("/forgot-password")
 def forgot_password(
     data: EmailRequest,
@@ -401,8 +382,8 @@ def reset_password(data: ResetPasswordRequest, db: Session = Depends(get_db)):
     return {"message": "Password reset successfully. You can now log in."}
 
 
-def authenticate_and_create_token(email: str, password: str, db: Session) -> dict[str, str]:
-    """Verify user credentials and return a bearer JWT payload."""
+def authenticate_and_create_token(email: str, password: str, db: Session) -> tuple[User, str]:
+    """Verify user credentials and return the authenticated user and bearer JWT."""
     normalized_email = email.strip().lower()
     user = db.query(User).filter(User.email == normalized_email).first()
 
@@ -426,16 +407,22 @@ def authenticate_and_create_token(email: str, password: str, db: Session) -> dic
         )
 
     access_token = create_access_token(data={"sub": str(user.id)})
-    return {
-        "access_token": access_token,
-        "token_type": "bearer"
-    }
+    return user, access_token
 
 
 # Login API (JSON body for frontend/API clients)
 @router.post("/login")
 def login(user_data: LoginRequest, db: Session = Depends(get_db)):
-    return authenticate_and_create_token(user_data.email, user_data.password, db)
+    user, access_token = authenticate_and_create_token(user_data.email, user_data.password, db)
+    return {
+        "access_token": access_token,
+        "token_type": "bearer",
+        "user": {
+            "name": user.full_name,
+            "email": user.email,
+            "avatarUrl": user.avatar_url or "",
+        },
+    }
 
 
 # OAuth2 token endpoint (form-urlencoded for Swagger UI Authorize button)
@@ -444,7 +431,11 @@ def login_for_access_token(
     form_data: OAuth2PasswordRequestForm = Depends(),
     db: Session = Depends(get_db),
 ):
-    return authenticate_and_create_token(form_data.username, form_data.password, db)
+    _, access_token = authenticate_and_create_token(form_data.username, form_data.password, db)
+    return {
+        "access_token": access_token,
+        "token_type": "bearer",
+    }
 
 
 # JWT authentication dependency
@@ -489,9 +480,195 @@ def get_current_user(
 @router.get("/me")
 def get_me(current_user: User = Depends(get_current_user)):
     return {
-        "id": current_user.id,
-        "full_name": current_user.full_name,
-        "email": current_user.email
+        "name": current_user.full_name,
+        "email": current_user.email,
+        "defaultPaperSize": current_user.default_paper_size or "Letter",
+        "avatarUrl": current_user.avatar_url or "",
+    }
+
+
+@router.put("/settings")
+def update_user_settings(
+    body: UserSettingsRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    paper_raw = body.defaultPaperSize.strip().lower()
+    if paper_raw == "a4":
+        paper_size = "A4"
+    elif paper_raw == "letter":
+        paper_size = "Letter"
+    else:
+        raise HTTPException(
+            status_code=400,
+            detail="defaultPaperSize must be 'Letter' or 'A4'.",
+        )
+
+    current_user.default_paper_size = paper_size
+    db.commit()
+    db.refresh(current_user)
+
+    return {
+        "name": current_user.full_name,
+        "email": current_user.email,
+        "defaultPaperSize": current_user.default_paper_size,
+        "avatarUrl": current_user.avatar_url or "",
+    }
+
+
+@router.put("/change-email")
+def change_email(
+    body: ChangeEmailRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    if not verify_password(body.currentPassword, current_user.password_hash):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Current password is incorrect.",
+        )
+
+    new_email = body.newEmail.strip().lower()
+    if new_email == current_user.email.lower():
+        raise HTTPException(
+            status_code=400,
+            detail="New email address must be different from your current email.",
+        )
+
+    existing = db.query(User).filter(User.email == new_email).first()
+    if existing:
+        raise HTTPException(
+            status_code=400,
+            detail="That email address is already registered to another account.",
+        )
+
+    current_user.email = new_email
+    db.commit()
+    db.refresh(current_user)
+
+    return {
+        "name": current_user.full_name,
+        "email": current_user.email,
+        "defaultPaperSize": current_user.default_paper_size or "Letter",
+        "avatarUrl": current_user.avatar_url or "",
+    }
+
+
+@router.put("/change-password")
+def change_password(
+    body: ChangePasswordRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    if not verify_password(body.currentPassword, current_user.password_hash):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Current password is incorrect.",
+        )
+
+    if len(body.newPassword) < 8:
+        raise HTTPException(
+            status_code=400,
+            detail="New password must contain at least 8 characters.",
+        )
+
+    if body.newPassword == body.currentPassword:
+        raise HTTPException(
+            status_code=400,
+            detail="New password must be different from your current password.",
+        )
+
+    current_user.password_hash = hash_password(body.newPassword)
+    db.commit()
+
+    return {"message": "Password updated successfully."}
+
+
+@router.delete("/account-data")
+def remove_account_data(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Remove all saved profile data, resumes, job descriptions, and analysis reports for the signed-in user."""
+    try:
+        db.query(Analysis).filter(Analysis.user_id == current_user.id).delete()
+        db.query(JobDescription).filter(JobDescription.user_id == current_user.id).delete()
+        db.query(Resume).filter(Resume.user_id == current_user.id).delete()
+        profiles = db.query(Profile).filter(Profile.user_id == current_user.id).all()
+        for prof in profiles:
+            db.delete(prof)
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise HTTPException(status_code=500, detail="Failed to remove account data.")
+
+    return {"message": "All account data removed."}
+
+
+MAX_AVATAR_BYTES = 2 * 1024 * 1024
+ALLOWED_AVATAR_TYPES = {
+    "image/png": "image/png",
+    "image/jpeg": "image/jpeg",
+    "image/jpg": "image/jpeg",
+    "image/webp": "image/webp",
+}
+
+
+@router.post("/avatar")
+async def upload_avatar(
+    file: UploadFile = File(...),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    content_type = (file.content_type or "").strip().lower()
+    mime = ALLOWED_AVATAR_TYPES.get(content_type)
+    if not mime:
+        filename = (file.filename or "").lower()
+        if filename.endswith(".png"):
+            mime = "image/png"
+        elif filename.endswith((".jpg", ".jpeg")):
+            mime = "image/jpeg"
+        elif filename.endswith(".webp"):
+            mime = "image/webp"
+        else:
+            raise HTTPException(
+                status_code=400,
+                detail="Please upload a PNG, JPG, or WEBP image.",
+            )
+
+    image_bytes = await file.read()
+    if not image_bytes:
+        raise HTTPException(status_code=400, detail="Uploaded image is empty.")
+    if len(image_bytes) > MAX_AVATAR_BYTES:
+        raise HTTPException(status_code=400, detail="Image must be 2 MB or smaller.")
+
+    encoded = base64.b64encode(image_bytes).decode("ascii")
+    current_user.avatar_url = f"data:{mime};base64,{encoded}"
+    db.commit()
+    db.refresh(current_user)
+
+    return {
+        "name": current_user.full_name,
+        "email": current_user.email,
+        "defaultPaperSize": current_user.default_paper_size or "Letter",
+        "avatarUrl": current_user.avatar_url,
+    }
+
+
+@router.delete("/avatar")
+def remove_avatar(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    current_user.avatar_url = None
+    db.commit()
+    db.refresh(current_user)
+
+    return {
+        "name": current_user.full_name,
+        "email": current_user.email,
+        "defaultPaperSize": current_user.default_paper_size or "Letter",
+        "avatarUrl": "",
     }
 
 

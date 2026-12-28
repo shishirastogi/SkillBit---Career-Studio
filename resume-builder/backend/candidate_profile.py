@@ -1,8 +1,7 @@
-from datetime import date
-from typing import Optional
+from typing import Any, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from auth import get_current_user, get_db
@@ -20,63 +19,164 @@ from models import (
 router = APIRouter(prefix="/profile", tags=["Candidate Profile"])
 
 
-class PersonalDetailsRequest(BaseModel):
-    full_name: Optional[str] = None
-    headline: Optional[str] = None
-    summary: Optional[str] = None
-    phone: Optional[str] = None
-    location: Optional[str] = None
-    linkedin_url: Optional[str] = None
-    github_url: Optional[str] = None
-    portfolio_url: Optional[str] = None
+class ExperiencePayload(BaseModel):
+    id: Optional[str] = None
+    role: str = ""
+    company: str = ""
+    period: str = ""
+    location: str = ""
+    bullets: list[str] = Field(default_factory=list)
 
 
-class EducationRequest(BaseModel):
-    institution: str
-    degree: str
-    field_of_study: Optional[str] = None
-    start_date: Optional[date] = None
-    end_date: Optional[date] = None
-    is_current: bool = False
-    gpa: Optional[str] = None
-    description: Optional[str] = None
+class EducationPayload(BaseModel):
+    id: Optional[str] = None
+    degree: str = ""
+    institution: str = ""
+    period: str = ""
+    details: str = ""
 
 
-class ExperienceRequest(BaseModel):
-    company: str
-    job_title: str
-    location: Optional[str] = None
-    start_date: Optional[date] = None
-    end_date: Optional[date] = None
-    is_current: bool = False
-    description: Optional[str] = None
-    highlights: Optional[list[str]] = None
+class ProjectPayload(BaseModel):
+    id: Optional[str] = None
+    name: str = ""
+    tech: str = ""
+    description: str = ""
 
 
-class ProjectRequest(BaseModel):
-    name: str
-    role: Optional[str] = None
-    description: Optional[str] = None
-    tech_stack: Optional[list[str]] = None
-    project_url: Optional[str] = None
-    repo_url: Optional[str] = None
-    start_date: Optional[date] = None
-    end_date: Optional[date] = None
+class CertificationPayload(BaseModel):
+    id: Optional[str] = None
+    name: str = ""
+    issuer: str = ""
+    year: str = ""
 
 
-class SkillRequest(BaseModel):
-    name: str
-    category: Optional[str] = None
-    proficiency: Optional[str] = None
-    years_experience: Optional[float] = None
+class FullProfileRequest(BaseModel):
+    fullName: Optional[str] = None
+    headline: str = ""
+    email: Optional[str] = None
+    phone: str = ""
+    location: str = ""
+    website: str = ""
+    linkedin: str = ""
+    summary: str = ""
+    skills: list[str] = Field(default_factory=list)
+    experience: list[ExperiencePayload] = Field(default_factory=list)
+    education: list[EducationPayload] = Field(default_factory=list)
+    projects: list[ProjectPayload] = Field(default_factory=list)
+    certifications: list[CertificationPayload] = Field(default_factory=list)
 
 
-class CertificationRequest(BaseModel):
-    name: str
-    issuer: Optional[str] = None
-    issue_date: Optional[date] = None
-    expiry_date: Optional[date] = None
-    credential_url: Optional[str] = None
+def format_profile_response(user: User, profile: Profile) -> dict[str, Any]:
+    skills_list: list[str] = []
+    for item in profile.profile_skills:
+        if item.skill and item.skill.name:
+            skills_list.append(item.skill.name)
+
+    experience_list: list[dict[str, Any]] = []
+    for item in profile.experiences:
+        period_text = (item.period or "").strip()
+        if not period_text:
+            start_text = item.start_date.isoformat() if item.start_date else ""
+            end_text = "Present" if item.is_current else (item.end_date.isoformat() if item.end_date else "")
+            if start_text and end_text:
+                period_text = f"{start_text} – {end_text}"
+            else:
+                period_text = start_text or end_text
+
+        bullets_list: list[str] = []
+        for bullet in item.highlights or []:
+            text = str(bullet).strip()
+            if text:
+                bullets_list.append(text)
+        if not bullets_list and item.description and item.description.strip():
+            bullets_list.append(item.description.strip())
+
+        experience_list.append(
+            {
+                "id": str(item.id),
+                "role": item.job_title or "",
+                "company": item.company or "",
+                "period": period_text,
+                "location": item.location or "",
+                "bullets": bullets_list,
+            }
+        )
+
+    education_list: list[dict[str, Any]] = []
+    for item in profile.educations:
+        period_text = (item.period or "").strip()
+        if not period_text:
+            start_text = item.start_date.isoformat() if item.start_date else ""
+            end_text = "Present" if item.is_current else (item.end_date.isoformat() if item.end_date else "")
+            if start_text and end_text:
+                period_text = f"{start_text} – {end_text}"
+            else:
+                period_text = start_text or end_text
+
+        details_text = (item.description or "").strip()
+        if not details_text:
+            detail_parts: list[str] = []
+            if item.field_of_study and item.field_of_study.strip():
+                detail_parts.append(item.field_of_study.strip())
+            if item.gpa and item.gpa.strip():
+                detail_parts.append(f"GPA: {item.gpa.strip()}")
+            details_text = " · ".join(detail_parts)
+
+        education_list.append(
+            {
+                "id": str(item.id),
+                "degree": item.degree or "",
+                "institution": item.institution or "",
+                "period": period_text,
+                "details": details_text,
+            }
+        )
+
+    projects_list: list[dict[str, Any]] = []
+    for item in profile.projects:
+        tech_parts: list[str] = []
+        for part in item.tech_stack or []:
+            text = str(part).strip()
+            if text:
+                tech_parts.append(text)
+        projects_list.append(
+            {
+                "id": str(item.id),
+                "name": item.name or "",
+                "tech": ", ".join(tech_parts),
+                "description": item.description or "",
+            }
+        )
+
+    certifications_list: list[dict[str, Any]] = []
+    for item in profile.certifications:
+        year_text = (item.year or "").strip()
+        if not year_text and item.issue_date:
+            year_text = str(item.issue_date.year)
+        certifications_list.append(
+            {
+                "id": str(item.id),
+                "name": item.name or "",
+                "issuer": item.issuer or "",
+                "year": year_text,
+            }
+        )
+
+    return {
+        "fullName": user.full_name or "",
+        "headline": profile.headline or "",
+        "email": user.email or "",
+        "phone": profile.phone or "",
+        "location": profile.location or "",
+        "website": profile.portfolio_url or "",
+        "linkedin": profile.linkedin_url or "",
+        "summary": profile.summary or "",
+        "skills": skills_list,
+        "experience": experience_list,
+        "education": education_list,
+        "projects": projects_list,
+        "certifications": certifications_list,
+    }
 
 
 @router.get("")
@@ -91,93 +191,12 @@ def get_profile(
         db.commit()
         db.refresh(profile)
 
-    educations = []
-    for item in profile.educations:
-        educations.append({
-            "id": item.id,
-            "institution": item.institution,
-            "degree": item.degree,
-            "field_of_study": item.field_of_study,
-            "start_date": item.start_date.isoformat() if item.start_date else None,
-            "end_date": item.end_date.isoformat() if item.end_date else None,
-            "is_current": item.is_current,
-            "gpa": item.gpa,
-            "description": item.description,
-        })
-
-    experiences = []
-    for item in profile.experiences:
-        experiences.append({
-            "id": item.id,
-            "company": item.company,
-            "job_title": item.job_title,
-            "location": item.location,
-            "start_date": item.start_date.isoformat() if item.start_date else None,
-            "end_date": item.end_date.isoformat() if item.end_date else None,
-            "is_current": item.is_current,
-            "description": item.description,
-            "highlights": item.highlights or [],
-        })
-
-    projects = []
-    for item in profile.projects:
-        projects.append({
-            "id": item.id,
-            "name": item.name,
-            "role": item.role,
-            "description": item.description,
-            "tech_stack": item.tech_stack or [],
-            "project_url": item.project_url,
-            "repo_url": item.repo_url,
-            "start_date": item.start_date.isoformat() if item.start_date else None,
-            "end_date": item.end_date.isoformat() if item.end_date else None,
-        })
-
-    skills = []
-    for item in profile.profile_skills:
-        skills.append({
-            "id": item.id,
-            "skill_id": item.skill_id,
-            "name": item.skill.name,
-            "category": item.skill.category,
-            "proficiency": item.proficiency,
-            "years_experience": item.years_experience,
-        })
-
-    certifications = []
-    for item in profile.certifications:
-        certifications.append({
-            "id": item.id,
-            "name": item.name,
-            "issuer": item.issuer,
-            "issue_date": item.issue_date.isoformat() if item.issue_date else None,
-            "expiry_date": item.expiry_date.isoformat() if item.expiry_date else None,
-            "credential_url": item.credential_url,
-        })
-
-    return {
-        "id": profile.id,
-        "user_id": current_user.id,
-        "full_name": current_user.full_name,
-        "email": current_user.email,
-        "headline": profile.headline,
-        "summary": profile.summary,
-        "phone": profile.phone,
-        "location": profile.location,
-        "linkedin_url": profile.linkedin_url,
-        "github_url": profile.github_url,
-        "portfolio_url": profile.portfolio_url,
-        "educations": educations,
-        "experiences": experiences,
-        "projects": projects,
-        "skills": skills,
-        "certifications": certifications,
-    }
+    return format_profile_response(current_user, profile)
 
 
 @router.put("")
-def update_personal_details(
-    body: PersonalDetailsRequest,
+def save_profile(
+    body: FullProfileRequest,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -185,428 +204,123 @@ def update_personal_details(
     if profile is None:
         profile = Profile(user_id=current_user.id)
         db.add(profile)
+        db.flush()
+
+    try:
+        if body.fullName is not None and body.fullName.strip():
+            current_user.full_name = body.fullName.strip()[:150]
+
+        profile.headline = body.headline.strip()[:200] or None
+        profile.phone = body.phone.strip()[:30] or None
+        profile.location = body.location.strip()[:150] or None
+        profile.portfolio_url = body.website.strip()[:255] or None
+        profile.linkedin_url = body.linkedin.strip()[:255] or None
+        profile.summary = body.summary.strip() or None
+
+        # Replace skills cleanly (deduplicated case-insensitively)
+        db.query(ProfileSkill).filter(ProfileSkill.profile_id == profile.id).delete()
+        seen_skills: set[str] = set()
+        for raw_skill in body.skills:
+            skill_name = str(raw_skill).strip()
+            if not skill_name:
+                continue
+            normalized = skill_name.lower()
+            if normalized in seen_skills:
+                continue
+            seen_skills.add(normalized)
+
+            skill = db.query(Skill).filter(Skill.normalized_name == normalized).first()
+            if skill is None:
+                skill = Skill(
+                    name=skill_name[:100],
+                    normalized_name=normalized[:100],
+                    category="General",
+                )
+                db.add(skill)
+                db.flush()
+
+            db.add(ProfileSkill(profile_id=profile.id, skill_id=skill.id))
+
+        # Replace experience entries
+        db.query(Experience).filter(Experience.profile_id == profile.id).delete()
+        for item in body.experience:
+            role_text = item.role.strip()
+            company_text = item.company.strip()
+            if not role_text and not company_text:
+                continue
+            clean_bullets: list[str] = []
+            for bullet in item.bullets:
+                line = str(bullet).strip()
+                if line:
+                    clean_bullets.append(line)
+            db.add(
+                Experience(
+                    profile_id=profile.id,
+                    job_title=(role_text or "Role")[:150],
+                    company=(company_text or "Company")[:200],
+                    period=item.period.strip()[:100] or None,
+                    location=item.location.strip()[:150] or None,
+                    highlights=clean_bullets,
+                )
+            )
+
+        # Replace education entries
+        db.query(Education).filter(Education.profile_id == profile.id).delete()
+        for item in body.education:
+            degree_text = item.degree.strip()
+            institution_text = item.institution.strip()
+            if not degree_text and not institution_text:
+                continue
+            db.add(
+                Education(
+                    profile_id=profile.id,
+                    degree=(degree_text or "Degree")[:150],
+                    institution=(institution_text or "Institution")[:200],
+                    period=item.period.strip()[:100] or None,
+                    description=item.details.strip() or None,
+                )
+            )
+
+        # Replace project entries (comma-separated string -> JSONB list)
+        db.query(Project).filter(Project.profile_id == profile.id).delete()
+        for item in body.projects:
+            name_text = item.name.strip()
+            if not name_text:
+                continue
+            tech_list: list[str] = []
+            for part in item.tech.split(","):
+                cleaned = part.strip()
+                if cleaned:
+                    tech_list.append(cleaned)
+            db.add(
+                Project(
+                    profile_id=profile.id,
+                    name=name_text[:200],
+                    tech_stack=tech_list,
+                    description=item.description.strip() or None,
+                )
+            )
+
+        # Replace certification entries
+        db.query(Certification).filter(Certification.profile_id == profile.id).delete()
+        for item in body.certifications:
+            name_text = item.name.strip()
+            if not name_text:
+                continue
+            db.add(
+                Certification(
+                    profile_id=profile.id,
+                    name=name_text[:200],
+                    issuer=item.issuer.strip()[:200] or None,
+                    year=item.year.strip()[:20] or None,
+                )
+            )
+
         db.commit()
         db.refresh(profile)
+        db.refresh(current_user)
+    except Exception:
+        db.rollback()
+        raise HTTPException(status_code=500, detail="Failed to save profile.")
 
-    if body.full_name is not None and body.full_name.strip():
-        current_user.full_name = body.full_name.strip()
-
-    profile.headline = body.headline
-    profile.summary = body.summary
-    profile.phone = body.phone
-    profile.location = body.location
-    profile.linkedin_url = body.linkedin_url
-    profile.github_url = body.github_url
-    profile.portfolio_url = body.portfolio_url
-
-    db.commit()
-    return {"message": "Personal details saved"}
-
-
-@router.post("/education")
-def add_education(
-    body: EducationRequest,
-    current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
-):
-    profile = db.query(Profile).filter(Profile.user_id == current_user.id).first()
-    if profile is None:
-        profile = Profile(user_id=current_user.id)
-        db.add(profile)
-        db.commit()
-        db.refresh(profile)
-
-    education = Education(
-        profile_id=profile.id,
-        institution=body.institution.strip(),
-        degree=body.degree.strip(),
-        field_of_study=body.field_of_study,
-        start_date=body.start_date,
-        end_date=None if body.is_current else body.end_date,
-        is_current=body.is_current,
-        gpa=body.gpa,
-        description=body.description,
-    )
-    db.add(education)
-    db.commit()
-    db.refresh(education)
-    return {"id": education.id, "message": "Education added"}
-
-
-@router.put("/education/{education_id}")
-def update_education(
-    education_id: int,
-    body: EducationRequest,
-    current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
-):
-    profile = db.query(Profile).filter(Profile.user_id == current_user.id).first()
-    if profile is None:
-        raise HTTPException(status_code=404, detail="Profile not found")
-
-    education = (
-        db.query(Education)
-        .filter(Education.id == education_id, Education.profile_id == profile.id)
-        .first()
-    )
-    if education is None:
-        raise HTTPException(status_code=404, detail="Education entry not found")
-
-    education.institution = body.institution.strip()
-    education.degree = body.degree.strip()
-    education.field_of_study = body.field_of_study
-    education.start_date = body.start_date
-    education.end_date = None if body.is_current else body.end_date
-    education.is_current = body.is_current
-    education.gpa = body.gpa
-    education.description = body.description
-
-    db.commit()
-    return {"id": education.id, "message": "Education updated"}
-
-
-@router.delete("/education/{education_id}")
-def delete_education(
-    education_id: int,
-    current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
-):
-    profile = db.query(Profile).filter(Profile.user_id == current_user.id).first()
-    if profile is None:
-        raise HTTPException(status_code=404, detail="Profile not found")
-
-    education = (
-        db.query(Education)
-        .filter(Education.id == education_id, Education.profile_id == profile.id)
-        .first()
-    )
-    if education is None:
-        raise HTTPException(status_code=404, detail="Education entry not found")
-
-    db.delete(education)
-    db.commit()
-    return {"message": "Education deleted"}
-
-
-@router.post("/experience")
-def add_experience(
-    body: ExperienceRequest,
-    current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
-):
-    profile = db.query(Profile).filter(Profile.user_id == current_user.id).first()
-    if profile is None:
-        profile = Profile(user_id=current_user.id)
-        db.add(profile)
-        db.commit()
-        db.refresh(profile)
-
-    experience = Experience(
-        profile_id=profile.id,
-        company=body.company.strip(),
-        job_title=body.job_title.strip(),
-        location=body.location,
-        start_date=body.start_date,
-        end_date=None if body.is_current else body.end_date,
-        is_current=body.is_current,
-        description=body.description,
-        highlights=body.highlights or [],
-    )
-    db.add(experience)
-    db.commit()
-    db.refresh(experience)
-    return {"id": experience.id, "message": "Experience added"}
-
-
-@router.put("/experience/{experience_id}")
-def update_experience(
-    experience_id: int,
-    body: ExperienceRequest,
-    current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
-):
-    profile = db.query(Profile).filter(Profile.user_id == current_user.id).first()
-    if profile is None:
-        raise HTTPException(status_code=404, detail="Profile not found")
-
-    experience = (
-        db.query(Experience)
-        .filter(Experience.id == experience_id, Experience.profile_id == profile.id)
-        .first()
-    )
-    if experience is None:
-        raise HTTPException(status_code=404, detail="Experience entry not found")
-
-    experience.company = body.company.strip()
-    experience.job_title = body.job_title.strip()
-    experience.location = body.location
-    experience.start_date = body.start_date
-    experience.end_date = None if body.is_current else body.end_date
-    experience.is_current = body.is_current
-    experience.description = body.description
-    experience.highlights = body.highlights or []
-
-    db.commit()
-    return {"id": experience.id, "message": "Experience updated"}
-
-
-@router.delete("/experience/{experience_id}")
-def delete_experience(
-    experience_id: int,
-    current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
-):
-    profile = db.query(Profile).filter(Profile.user_id == current_user.id).first()
-    if profile is None:
-        raise HTTPException(status_code=404, detail="Profile not found")
-
-    experience = (
-        db.query(Experience)
-        .filter(Experience.id == experience_id, Experience.profile_id == profile.id)
-        .first()
-    )
-    if experience is None:
-        raise HTTPException(status_code=404, detail="Experience entry not found")
-
-    db.delete(experience)
-    db.commit()
-    return {"message": "Experience deleted"}
-
-
-@router.post("/projects")
-def add_project(
-    body: ProjectRequest,
-    current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
-):
-    profile = db.query(Profile).filter(Profile.user_id == current_user.id).first()
-    if profile is None:
-        profile = Profile(user_id=current_user.id)
-        db.add(profile)
-        db.commit()
-        db.refresh(profile)
-
-    project = Project(
-        profile_id=profile.id,
-        name=body.name.strip(),
-        role=body.role,
-        description=body.description,
-        tech_stack=body.tech_stack or [],
-        project_url=body.project_url,
-        repo_url=body.repo_url,
-        start_date=body.start_date,
-        end_date=body.end_date,
-    )
-    db.add(project)
-    db.commit()
-    db.refresh(project)
-    return {"id": project.id, "message": "Project added"}
-
-
-@router.put("/projects/{project_id}")
-def update_project(
-    project_id: int,
-    body: ProjectRequest,
-    current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
-):
-    profile = db.query(Profile).filter(Profile.user_id == current_user.id).first()
-    if profile is None:
-        raise HTTPException(status_code=404, detail="Profile not found")
-
-    project = (
-        db.query(Project)
-        .filter(Project.id == project_id, Project.profile_id == profile.id)
-        .first()
-    )
-    if project is None:
-        raise HTTPException(status_code=404, detail="Project entry not found")
-
-    project.name = body.name.strip()
-    project.role = body.role
-    project.description = body.description
-    project.tech_stack = body.tech_stack or []
-    project.project_url = body.project_url
-    project.repo_url = body.repo_url
-    project.start_date = body.start_date
-    project.end_date = body.end_date
-
-    db.commit()
-    return {"id": project.id, "message": "Project updated"}
-
-
-@router.delete("/projects/{project_id}")
-def delete_project(
-    project_id: int,
-    current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
-):
-    profile = db.query(Profile).filter(Profile.user_id == current_user.id).first()
-    if profile is None:
-        raise HTTPException(status_code=404, detail="Profile not found")
-
-    project = (
-        db.query(Project)
-        .filter(Project.id == project_id, Project.profile_id == profile.id)
-        .first()
-    )
-    if project is None:
-        raise HTTPException(status_code=404, detail="Project entry not found")
-
-    db.delete(project)
-    db.commit()
-    return {"message": "Project deleted"}
-
-
-@router.post("/skills")
-def add_skill(
-    body: SkillRequest,
-    current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
-):
-    skill_name = body.name.strip()
-    if not skill_name:
-        raise HTTPException(status_code=400, detail="Skill name is required")
-
-    profile = db.query(Profile).filter(Profile.user_id == current_user.id).first()
-    if profile is None:
-        profile = Profile(user_id=current_user.id)
-        db.add(profile)
-        db.commit()
-        db.refresh(profile)
-
-    normalized_name = skill_name.lower()
-    skill = db.query(Skill).filter(Skill.normalized_name == normalized_name).first()
-    if skill is None:
-        skill = Skill(
-            name=skill_name,
-            normalized_name=normalized_name,
-            category=body.category.strip() if body.category else None,
-        )
-        db.add(skill)
-        db.commit()
-        db.refresh(skill)
-    elif not skill.category and body.category and body.category.strip():
-        skill.category = body.category.strip()
-        db.commit()
-
-    existing_link = (
-        db.query(ProfileSkill)
-        .filter(ProfileSkill.profile_id == profile.id, ProfileSkill.skill_id == skill.id)
-        .first()
-    )
-    if existing_link is not None:
-        raise HTTPException(status_code=400, detail="Skill already added to profile")
-
-    profile_skill = ProfileSkill(
-        profile_id=profile.id,
-        skill_id=skill.id,
-        proficiency=body.proficiency,
-        years_experience=body.years_experience,
-    )
-    db.add(profile_skill)
-    db.commit()
-    db.refresh(profile_skill)
-    return {"id": profile_skill.id, "skill_name": skill.name, "message": "Skill added"}
-
-
-@router.delete("/skills/{profile_skill_id}")
-def delete_skill(
-    profile_skill_id: int,
-    current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
-):
-    profile = db.query(Profile).filter(Profile.user_id == current_user.id).first()
-    if profile is None:
-        raise HTTPException(status_code=404, detail="Profile not found")
-
-    profile_skill = (
-        db.query(ProfileSkill)
-        .filter(ProfileSkill.id == profile_skill_id, ProfileSkill.profile_id == profile.id)
-        .first()
-    )
-    if profile_skill is None:
-        raise HTTPException(status_code=404, detail="Skill entry not found")
-
-    db.delete(profile_skill)
-    db.commit()
-    return {"message": "Skill deleted"}
-
-
-@router.post("/certifications")
-def add_certification(
-    body: CertificationRequest,
-    current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
-):
-    profile = db.query(Profile).filter(Profile.user_id == current_user.id).first()
-    if profile is None:
-        profile = Profile(user_id=current_user.id)
-        db.add(profile)
-        db.commit()
-        db.refresh(profile)
-
-    certification = Certification(
-        profile_id=profile.id,
-        name=body.name.strip(),
-        issuer=body.issuer,
-        issue_date=body.issue_date,
-        expiry_date=body.expiry_date,
-        credential_url=body.credential_url,
-    )
-    db.add(certification)
-    db.commit()
-    db.refresh(certification)
-    return {"id": certification.id, "message": "Certification added"}
-
-
-@router.put("/certifications/{certification_id}")
-def update_certification(
-    certification_id: int,
-    body: CertificationRequest,
-    current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
-):
-    profile = db.query(Profile).filter(Profile.user_id == current_user.id).first()
-    if profile is None:
-        raise HTTPException(status_code=404, detail="Profile not found")
-
-    certification = (
-        db.query(Certification)
-        .filter(Certification.id == certification_id, Certification.profile_id == profile.id)
-        .first()
-    )
-    if certification is None:
-        raise HTTPException(status_code=404, detail="Certification entry not found")
-
-    certification.name = body.name.strip()
-    certification.issuer = body.issuer
-    certification.issue_date = body.issue_date
-    certification.expiry_date = body.expiry_date
-    certification.credential_url = body.credential_url
-
-    db.commit()
-    return {"id": certification.id, "message": "Certification updated"}
-
-
-@router.delete("/certifications/{certification_id}")
-def delete_certification(
-    certification_id: int,
-    current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
-):
-    profile = db.query(Profile).filter(Profile.user_id == current_user.id).first()
-    if profile is None:
-        raise HTTPException(status_code=404, detail="Profile not found")
-
-    certification = (
-        db.query(Certification)
-        .filter(Certification.id == certification_id, Certification.profile_id == profile.id)
-        .first()
-    )
-    if certification is None:
-        raise HTTPException(status_code=404, detail="Certification entry not found")
-
-    db.delete(certification)
-    db.commit()
-    return {"message": "Certification deleted"}
+    return format_profile_response(current_user, profile)

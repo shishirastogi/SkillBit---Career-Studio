@@ -2,6 +2,7 @@ import os
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import text
 from database import Base, engine
 
 from auth import router as auth_router
@@ -10,6 +11,23 @@ from resume import router as resume_router
 from skill_gap import router as skill_gap_router
 
 Base.metadata.create_all(bind=engine)
+
+# Idempotent column sync for existing PostgreSQL containers (no Alembic yet)
+schema_updates = [
+    "ALTER TABLE users ADD COLUMN IF NOT EXISTS default_paper_size VARCHAR(20) NOT NULL DEFAULT 'Letter'",
+    "ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_url TEXT",
+    "ALTER TABLE resumes ADD COLUMN IF NOT EXISTS role VARCHAR(200)",
+    "ALTER TABLE resumes ADD COLUMN IF NOT EXISTS company VARCHAR(200) NOT NULL DEFAULT 'General'",
+    "ALTER TABLE resumes ADD COLUMN IF NOT EXISTS template_id VARCHAR(100) NOT NULL DEFAULT 'software-it'",
+    "ALTER TABLE resumes ADD COLUMN IF NOT EXISTS html TEXT",
+    "ALTER TABLE resumes ADD COLUMN IF NOT EXISTS settings JSONB",
+    "ALTER TABLE education ADD COLUMN IF NOT EXISTS period VARCHAR(100)",
+    "ALTER TABLE experience ADD COLUMN IF NOT EXISTS period VARCHAR(100)",
+    "ALTER TABLE certifications ADD COLUMN IF NOT EXISTS year VARCHAR(20)",
+]
+with engine.begin() as connection:
+    for stmt in schema_updates:
+        connection.execute(text(stmt))
 
 app = FastAPI()
 

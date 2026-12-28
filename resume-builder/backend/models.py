@@ -27,6 +27,10 @@ class User(Base):
     full_name: Mapped[str] = mapped_column(String(150), nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     is_verified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    default_paper_size: Mapped[str] = mapped_column(
+        String(20), default="Letter", server_default="Letter", nullable=False
+    )
+    avatar_url: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     verification_token: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     verification_token_expires_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), nullable=True
@@ -116,6 +120,7 @@ class Education(Base):
     institution: Mapped[str] = mapped_column(String(200), nullable=False)
     degree: Mapped[str] = mapped_column(String(150), nullable=False)
     field_of_study: Mapped[Optional[str]] = mapped_column(String(150), nullable=True)
+    period: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
     start_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
     end_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
     is_current: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
@@ -141,6 +146,7 @@ class Experience(Base):
     company: Mapped[str] = mapped_column(String(200), nullable=False)
     job_title: Mapped[str] = mapped_column(String(150), nullable=False)
     location: Mapped[Optional[str]] = mapped_column(String(150), nullable=True)
+    period: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
     start_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
     end_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
     is_current: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
@@ -190,6 +196,7 @@ class Certification(Base):
     )
     name: Mapped[str] = mapped_column(String(200), nullable=False)
     issuer: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
+    year: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
     issue_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
     expiry_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
     credential_url: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
@@ -279,8 +286,19 @@ class Resume(Base):
         ForeignKey("profiles.id", ondelete="SET NULL"), nullable=True, index=True
     )
     title: Mapped[str] = mapped_column(String(200), nullable=False)
+    role: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
+    company: Mapped[str] = mapped_column(
+        String(200), default="General", server_default="General", nullable=False
+    )
+    template_id: Mapped[str] = mapped_column(
+        String(100), default="software-it", server_default="software-it", nullable=False
+    )
     template_name: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
-    content_snapshot: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    html: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    settings: Mapped[Optional[dict[str, Any]]] = mapped_column(JSONB, nullable=True)
+    content_snapshot: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, default=dict, nullable=False
+    )
     raw_text: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     is_primary: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     created_at: Mapped[datetime] = mapped_column(

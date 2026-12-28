@@ -3,7 +3,7 @@ setlocal
 
 set "ROOT=%~dp0"
 set "BACKEND_DIR=%ROOT%resume-builder\backend"
-set "FRONTEND_DIR=%ROOT%resume-builder\frontend"
+set "FRONTEND_DIR=%ROOT%resume-builder\skillbit-frontend"
 set "VENV_PYTHON=%ROOT%venv\Scripts\python.exe"
 
 echo Starting SkillBit...
@@ -17,7 +17,7 @@ if not exist "%VENV_PYTHON%" (
 
 if not exist "%FRONTEND_DIR%\node_modules" (
     echo [ERROR] Frontend dependencies not found at "%FRONTEND_DIR%\node_modules"
-    echo Run "npm install" inside resume-builder\frontend first.
+    echo Run "npm install" inside resume-builder\skillbit-frontend first.
     pause
     exit /b 1
 )

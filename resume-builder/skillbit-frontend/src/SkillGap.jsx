@@ -314,7 +314,6 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
   const advisory = activeReport && activeReport.advisory ? activeReport.advisory : null;
   const jdSkills = activeReport && Array.isArray(activeReport.jdSkills) ? activeReport.jdSkills : [];
   const resumeSkills = activeReport && Array.isArray(activeReport.resumeSkills) ? activeReport.resumeSkills : [];
-  const scoringMeta = activeReport && activeReport.scoringMeta ? activeReport.scoringMeta : null;
 
   // =========================================================================
   // STAGE 1: INPUT PAGE — JOB DESCRIPTION & CANDIDATE SOURCE SELECTION
@@ -519,13 +518,8 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
                     <strong>{activeReport.missing.length}</strong> Not found
                   </span>
                 </div>
-                {scoringMeta && (
-                  <p className="sg-score-meta">
-                    Deterministic Python engine · Taxonomy v{scoringMeta.taxonomyVersion}
-                    {activeReport.advisoryStatus === 'fallback' && activeReport.advisoryNote
-                      ? ' · ' + activeReport.advisoryNote
-                      : ''}
-                  </p>
+                {activeReport.advisoryStatus === 'fallback' && activeReport.advisoryNote && (
+                  <p className="sg-score-meta">{activeReport.advisoryNote}</p>
                 )}
               </div>
 

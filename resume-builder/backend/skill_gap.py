@@ -95,6 +95,7 @@ Step 2 - Extract job description skills:
 - Mark is_required=true for required, must-have, qualifications, or core responsibility skills.
 - Mark is_required=false for preferred, nice-to-have, bonus, plus, or optional skills.
 - If a skill appears in both required and preferred sections, mark is_required=true.
+- Assign each skill to ONE canonical category from: "Languages", "Frontend", "Backend", "Frameworks", "Databases", "Cloud", "DevOps", "Design", "Testing", "Data & AI", "Tools", "General". Never mix singular and plural names (e.g., always use "Languages", never "Language").
 
 Step 3 - Classify each job description skill into EXACTLY ONE bucket (never duplicate a skill across buckets):
 - matched_skills: An exact or canonical-alias match exists in the candidate text. Include brief evidence from the candidate text.
@@ -148,6 +149,36 @@ def clean_text(raw_text: str) -> str:
     return "\n".join(lines)
 
 
+def normalize_category_name(raw_category: Optional[str]) -> str:
+    text = " ".join(str(raw_category or "").strip().split())
+    if not text:
+        return "General"
+    low = text.lower()
+    if low in {"language", "languages", "programming language", "programming languages"}:
+        return "Languages"
+    if low in {"database", "databases", "db", "data store", "data stores"}:
+        return "Databases"
+    if low in {"framework", "frameworks", "library", "libraries", "web framework", "web frameworks"}:
+        return "Frameworks"
+    if low in {"frontend", "front-end", "ui", "frontend framework", "frontend frameworks"}:
+        return "Frontend"
+    if low in {"backend", "back-end", "api", "apis", "server"}:
+        return "Backend"
+    if low in {"devops", "ci/cd", "cicd", "infrastructure", "container", "containers", "containerization"}:
+        return "DevOps"
+    if low in {"cloud", "cloud platform", "cloud platforms"}:
+        return "Cloud"
+    if low in {"design", "ui/ux", "ui/ux design", "ux", "design tool", "design tools", "design system", "design systems"}:
+        return "Design"
+    if low in {"test", "testing", "testing tool", "testing tools", "qa", "automation"}:
+        return "Testing"
+    if low in {"tool", "tools", "dev tool", "dev tools", "developer tool", "developer tools", "version control"}:
+        return "Tools"
+    if low in {"data", "ai", "ml", "machine learning", "analytics", "data science", "data & ai"}:
+        return "Data & AI"
+    return text.title()
+
+
 def format_report_response(analysis: Analysis) -> dict[str, Any]:
     metadata = analysis.ai_metadata or {}
     source_label = metadata.get("source_label")
@@ -170,6 +201,9 @@ def format_report_response(analysis: Analysis) -> dict[str, Any]:
         entry = {
             "name": result.skill.name,
             "tier": tier,
+            "category": normalize_category_name(result.skill.category),
+            "evidence": result.evidence or "",
+            "similarity": round(float(result.confidence_score or 0.0), 2),
         }
         if result.match_status == "matched":
             matched.append(entry)
@@ -191,6 +225,7 @@ def format_report_response(analysis: Analysis) -> dict[str, Any]:
             {
                 "skill": skill_name,
                 "tier": tier,
+                "priority": rec.priority or "medium",
                 "project": rec.description or "",
                 "resource": resource_text,
             }
@@ -202,6 +237,7 @@ def format_report_response(analysis: Analysis) -> dict[str, Any]:
         "jobTitle": job_title,
         "sourceLabel": source_label,
         "score": score_val,
+        "summary": analysis.summary or "",
         "matched": matched,
         "related": related,
         "missing": missing,
@@ -589,6 +625,24 @@ def analyze_skill_gap(
                 text_parts.append(edu.description)
         for cert in profile.certifications:
             text_parts.append(cert.name or "")
+            if cert.issuer:
+                text_parts.append(cert.issuer)
+        for ach in profile.achievements or []:
+            if isinstance(ach, dict):
+                text_parts.append(str(ach.get("title") or ""))
+                text_parts.append(str(ach.get("description") or ""))
+        for lang in profile.languages or []:
+            if isinstance(lang, dict) and lang.get("name"):
+                text_parts.append(f"{lang.get('name')} {lang.get('proficiency') or ''}")
+        for vol in profile.volunteering or []:
+            if isinstance(vol, dict):
+                text_parts.append(str(vol.get("role") or ""))
+                text_parts.append(str(vol.get("organization") or ""))
+                text_parts.append(str(vol.get("description") or ""))
+        for pub in profile.publications or []:
+            if isinstance(pub, dict):
+                text_parts.append(str(pub.get("title") or ""))
+                text_parts.append(str(pub.get("venue") or ""))
 
         cleaned_resume_text = clean_text("\n".join(text_parts))
         if not cleaned_resume_text:

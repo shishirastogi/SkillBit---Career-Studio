@@ -3,6 +3,16 @@ import api, { isLiveBackendEnabled } from './api.js';
 import { LEARNING_TIPS, SAMPLE_JOB_DESCRIPTION, SKILL_CATALOG } from './data.js';
 import { Icon } from './ui.jsx';
 
+function isSafeHttpUrl(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== 'string') return false;
+  try {
+    const parsed = new URL(rawUrl.trim());
+    return (parsed.protocol === 'http:' || parsed.protocol === 'https:') && parsed.hostname.includes('.');
+  } catch {
+    return false;
+  }
+}
+
 export default function SkillGap({ resumes, profile, reports, setReports }) {
   // 'input' | 'waiting' | 'report'
   const [stage, setStage] = useState('input');
@@ -78,6 +88,46 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
     });
   }
 
+  function normalizeCategoryLabel(rawCat) {
+    const clean = String(rawCat || '').trim().replace(/\s+/g, ' ');
+    if (!clean) return 'General';
+    const low = clean.toLowerCase();
+    if (low === 'language' || low === 'languages' || low === 'programming language' || low === 'programming languages') {
+      return 'Languages';
+    }
+    if (low === 'database' || low === 'databases' || low === 'db' || low === 'data store' || low === 'data stores') {
+      return 'Databases';
+    }
+    if (low === 'framework' || low === 'frameworks' || low === 'library' || low === 'libraries' || low === 'web framework' || low === 'web frameworks') {
+      return 'Frameworks';
+    }
+    if (low === 'frontend' || low === 'front-end' || low === 'ui' || low === 'frontend framework' || low === 'frontend frameworks') {
+      return 'Frontend';
+    }
+    if (low === 'backend' || low === 'back-end' || low === 'api' || low === 'apis' || low === 'server') {
+      return 'Backend';
+    }
+    if (low === 'devops' || low === 'ci/cd' || low === 'cicd' || low === 'infrastructure' || low === 'container' || low === 'containers' || low === 'containerization') {
+      return 'DevOps';
+    }
+    if (low === 'cloud' || low === 'cloud platform' || low === 'cloud platforms') {
+      return 'Cloud';
+    }
+    if (low === 'design' || low === 'ui/ux' || low === 'ui/ux design' || low === 'ux' || low === 'design tool' || low === 'design tools' || low === 'design system' || low === 'design systems') {
+      return 'Design';
+    }
+    if (low === 'test' || low === 'testing' || low === 'testing tool' || low === 'testing tools' || low === 'qa' || low === 'automation') {
+      return 'Testing';
+    }
+    if (low === 'tool' || low === 'tools' || low === 'dev tool' || low === 'dev tools' || low === 'developer tool' || low === 'developer tools' || low === 'version control') {
+      return 'Tools';
+    }
+    if (low === 'data' || low === 'ai' || low === 'ml' || low === 'machine learning' || low === 'analytics' || low === 'data science' || low === 'data & ai') {
+      return 'Data & AI';
+    }
+    return clean.charAt(0).toUpperCase() + clean.slice(1);
+  }
+
   function handleFileUpload(e) {
     const file = e.target.files && e.target.files[0];
     if (!file) return;
@@ -100,8 +150,16 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
 
   function openSavedReport(rep) {
     setActiveReport(rep);
+    setSelectedAxisKey(null);
     setStage('report');
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function jumpToSection(id) {
+    const el = document.getElementById(id);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
   }
 
   async function handleDeleteReport(e, reportId) {
@@ -125,6 +183,7 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
     setReports(nextReports);
     if (activeReport && activeReport.id === reportId) {
       setActiveReport(nextReports[0] || null);
+      setSelectedAxisKey(null);
     }
   }
 
@@ -182,6 +241,7 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
         const report = res.data;
         setReports([report, ...reports]);
         setActiveReport(report);
+        setSelectedAxisKey(null);
         setTimeout(() => {
           setStage('report');
           window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -335,12 +395,15 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
         related: related,
         missing: missing,
         recommendations: recommendations,
+        advisory: null,
+        advisoryStatus: 'offline',
         createdAt: new Date().toISOString()
       };
 
       setProgress(100);
       setReports([report, ...reports]);
       setActiveReport(report);
+      setSelectedAxisKey(null);
       setStage('report');
     }, 1150);
   }
@@ -478,13 +541,13 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
     );
   }
 
-  let statusText = 'Reading your resume and profile...';
+  let statusText = 'Extracting skills deterministically...';
   if (progress >= 80) {
-    statusText = 'Finishing your match report...';
+    statusText = 'Finishing your match report & career review...';
   } else if (progress >= 55) {
-    statusText = 'Finding useful projects and learning steps...';
+    statusText = 'Generating recruiter-style recommendations & roadmap...';
   } else if (progress >= 30) {
-    statusText = 'Comparing your skills with the job requirements...';
+    statusText = 'Calculating your deterministic Skill Gap Score...';
   }
 
   // =========================================================================
@@ -499,7 +562,8 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
               <div>
                 <h1>Job match analysis</h1>
                 <p>
-                  Add a job description and choose the resume or profile you want to compare.
+                  Compare your resume or profile against a job description for a deterministic
+                  Skill Gap Score and an honest recruiter-style career review.
                 </p>
               </div>
             </div>
@@ -593,8 +657,8 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
 
             <div className="sg-input-footer">
               <span className="sg-empty-note">
-                How the score works: required skills count 2x, preferred skills 1x, and related
-                skills earn half credit.
+                Deterministic Skill Gap Score: mandatory 2x, preferred 1x, optional 0.5x; exact
+                match 1.0, related 0.5, not found 0.0.
               </span>
               <button
                 type="button"
@@ -614,7 +678,7 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
   }
 
   // =========================================================================
-  // STAGE 2: WAITING SCREEN — WHILE THE LLM REPORT IS BEING GENERATED
+  // STAGE 2: WAITING SCREEN — WHILE THE REPORT IS BEING GENERATED
   // =========================================================================
   if (stage === 'waiting') {
     return (
@@ -635,55 +699,17 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
   }
 
   // =========================================================================
-  // STAGE 3: EXECUTIVE MATCH REPORT PAGE WITH THEME-AWARE COMPARISON CHARTS
+  // STAGE 3: EXECUTIVE MATCH REPORT + INTERACTIVE RADAR + AI CAREER ADVISOR
   // =========================================================================
   const matchedList = activeReport && activeReport.matched ? activeReport.matched : [];
   const relatedList = activeReport && activeReport.related ? activeReport.related : [];
   const missingList = activeReport && activeReport.missing ? activeReport.missing : [];
   const recsList = activeReport && activeReport.recommendations ? activeReport.recommendations : [];
+  const advisory = activeReport && activeReport.advisory ? activeReport.advisory : null;
+  const jdSkills = activeReport && Array.isArray(activeReport.jdSkills) ? activeReport.jdSkills : [];
+  const resumeSkills = activeReport && Array.isArray(activeReport.resumeSkills) ? activeReport.resumeSkills : [];
   const scoreVal = activeReport ? activeReport.score : 0;
   const totalSkills = matchedList.length + relatedList.length + missingList.length;
-
-  // Compute real breakdown metrics strictly from report buckets (Required vs Preferred + Categories)
-  function normalizeCategoryLabel(rawCat) {
-    const clean = String(rawCat || '').trim().replace(/\s+/g, ' ');
-    if (!clean) return 'General';
-    const low = clean.toLowerCase();
-    if (low === 'language' || low === 'languages' || low === 'programming language' || low === 'programming languages') {
-      return 'Languages';
-    }
-    if (low === 'database' || low === 'databases' || low === 'db' || low === 'data store' || low === 'data stores') {
-      return 'Databases';
-    }
-    if (low === 'framework' || low === 'frameworks' || low === 'library' || low === 'libraries' || low === 'web framework' || low === 'web frameworks') {
-      return 'Frameworks';
-    }
-    if (low === 'frontend' || low === 'front-end' || low === 'ui' || low === 'frontend framework' || low === 'frontend frameworks') {
-      return 'Frontend';
-    }
-    if (low === 'backend' || low === 'back-end' || low === 'api' || low === 'apis' || low === 'server') {
-      return 'Backend';
-    }
-    if (low === 'devops' || low === 'ci/cd' || low === 'cicd' || low === 'infrastructure' || low === 'container' || low === 'containers' || low === 'containerization') {
-      return 'DevOps';
-    }
-    if (low === 'cloud' || low === 'cloud platform' || low === 'cloud platforms') {
-      return 'Cloud';
-    }
-    if (low === 'design' || low === 'ui/ux' || low === 'ui/ux design' || low === 'ux' || low === 'design tool' || low === 'design tools' || low === 'design system' || low === 'design systems') {
-      return 'Design';
-    }
-    if (low === 'test' || low === 'testing' || low === 'testing tool' || low === 'testing tools' || low === 'qa' || low === 'automation') {
-      return 'Testing';
-    }
-    if (low === 'tool' || low === 'tools' || low === 'dev tool' || low === 'dev tools' || low === 'developer tool' || low === 'developer tools' || low === 'version control') {
-      return 'Tools';
-    }
-    if (low === 'data' || low === 'ai' || low === 'ml' || low === 'machine learning' || low === 'analytics' || low === 'data science' || low === 'data & ai') {
-      return 'Data & AI';
-    }
-    return clean.charAt(0).toUpperCase() + clean.slice(1);
-  }
 
   let reqTotal = 0;
   let reqEarned = 0;
@@ -759,7 +785,6 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
       ? Math.round(((matchedList.length + relatedList.length) / totalSkills) * 100)
       : 0;
 
-  // Radial mini-donut gauges for the key qualification percentages
   const miniGaugeR = 31;
   const miniGaugeCirc = 2 * Math.PI * miniGaugeR;
   const radialMetrics = [];
@@ -789,7 +814,6 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
     extra: 'Total coverage ' + coveragePct + '%'
   });
 
-  // Sort real deduplicated categories by count (and collapse any accidental singular/plural dupes)
   const catList = Object.values(categoryStats).sort((a, b) => b.total - a.total);
   const barCategories = [];
   for (let i = 0; i < catList.length && i < 6; i++) {
@@ -807,7 +831,6 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
     }
   }
 
-  // Choose scoped categories (All JD vs Required Only) and build up to 8 radar axes
   const activeCatSource =
     radarScope === 'required' && Object.keys(categoryReqStats).length >= 3
       ? categoryReqStats
@@ -856,11 +879,14 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
       related: reqRelated,
       missing: reqMissing,
       detail: reqExact + '/' + reqTotal,
-      items: matchedList.concat(relatedList, missingList).filter((s) => s.tier === 'Required').map((s) => ({
-        name: s.name,
-        tier: s.tier,
-        status: matchedList.indexOf(s) !== -1 ? 'matched' : relatedList.indexOf(s) !== -1 ? 'related' : 'missing'
-      }))
+      items: matchedList
+        .concat(relatedList, missingList)
+        .filter((s) => s.tier === 'Required')
+        .map((s) => ({
+          name: s.name,
+          tier: s.tier,
+          status: matchedList.indexOf(s) !== -1 ? 'matched' : relatedList.indexOf(s) !== -1 ? 'related' : 'missing'
+        }))
     },
     {
       key: 'Preferred',
@@ -881,11 +907,14 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
       related: prefRelated,
       missing: Math.max(0, prefTotal - prefExact - prefRelated),
       detail: prefExact + '/' + prefTotal,
-      items: matchedList.concat(relatedList, missingList).filter((s) => s.tier !== 'Required').map((s) => ({
-        name: s.name,
-        tier: s.tier,
-        status: matchedList.indexOf(s) !== -1 ? 'matched' : relatedList.indexOf(s) !== -1 ? 'related' : 'missing'
-      }))
+      items: matchedList
+        .concat(relatedList, missingList)
+        .filter((s) => s.tier !== 'Required')
+        .map((s) => ({
+          name: s.name,
+          tier: s.tier,
+          status: matchedList.indexOf(s) !== -1 ? 'matched' : relatedList.indexOf(s) !== -1 ? 'related' : 'missing'
+        }))
     },
     {
       key: 'Exact Match',
@@ -913,9 +942,9 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
       related: relatedList.length,
       missing: missingList.length,
       detail: matchedList.length + relatedList.length + '/' + totalSkills,
-      items: matchedList.map((s) => ({ name: s.name, tier: s.tier, status: 'matched' })).concat(
-        relatedList.map((s) => ({ name: s.name, tier: s.tier, status: 'related' }))
-      )
+      items: matchedList
+        .map((s) => ({ name: s.name, tier: s.tier, status: 'matched' }))
+        .concat(relatedList.map((s) => ({ name: s.name, tier: s.tier, status: 'related' })))
     },
     {
       key: 'Overall Fit',
@@ -935,7 +964,6 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
 
   const radarAxes = realCatAxes.length >= 3 ? realCatAxes : fallbackAxes;
 
-  // Default Inspector to the lowest-scoring area so the panel is immediately insightful
   let weakestAxis = radarAxes[0];
   for (let i = 1; i < radarAxes.length; i++) {
     if (radarAxes[i].pct < weakestAxis.pct) {
@@ -968,21 +996,17 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
     };
   }
 
-  const targetPolyPoints = [];
   const weightedPolyPoints = [];
   const exactPolyPoints = [];
   for (let i = 0; i < radarAxes.length; i++) {
-    const tp = getRadarPoint(i, radarAxes.length, 1);
     const wp = getRadarPoint(i, radarAxes.length, Math.max(0.05, radarAxes[i].weightedPct / 100));
     const ep = getRadarPoint(i, radarAxes.length, Math.max(0.05, radarAxes[i].exactPct / 100));
-    targetPolyPoints.push(tp.x.toFixed(1) + ',' + tp.y.toFixed(1));
     weightedPolyPoints.push(wp.x.toFixed(1) + ',' + wp.y.toFixed(1));
     exactPolyPoints.push(ep.x.toFixed(1) + ',' + ep.y.toFixed(1));
   }
   const activePolyPoints = radarMode === 'exact' ? exactPolyPoints : weightedPolyPoints;
   const canFilterRequired = Object.keys(categoryReqStats).length >= 3;
 
-  // Verdict wording
   let verdictLabel = 'Early Match';
   if (scoreVal >= 80) {
     verdictLabel = 'Strong Fit';
@@ -992,7 +1016,6 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
     verdictLabel = 'Developing Fit';
   }
 
-  // Sort recommendations High -> Medium -> Low priority
   const priorityOrder = { high: 0, medium: 1, low: 2 };
   const sortedRecs = recsList.slice().sort((a, b) => {
     const pa = priorityOrder[a.priority] !== undefined ? priorityOrder[a.priority] : a.tier === 'Required' ? 0 : 1;
@@ -1029,8 +1052,8 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
 
         {activeReport ? (
           <div className="sg-results-col">
-            {/* Executive Summary Header */}
-            <div className="sg-exec-card">
+            {/* 1. Executive Summary Header */}
+            <div id="sec-score" className="sg-exec-card">
               <div className="sg-exec-copy">
                 <div className="sg-exec-badges">
                   <span className="sg-verdict-pill">{verdictLabel}</span>
@@ -1047,6 +1070,9 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
                     ? ', with ' + relatedList.length + ' related skills earning half credit.'
                     : '.'}
                 </p>
+                {activeReport.advisoryStatus === 'fallback' && activeReport.advisoryNote && (
+                  <p className="sg-score-meta">{activeReport.advisoryNote}</p>
+                )}
               </div>
 
               <div className="sg-ring-wrap sg-exec-ring">
@@ -1080,6 +1106,29 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
               </div>
             </div>
 
+            {/* Quick-jump navigation bar */}
+            <div className="sg-jump-nav" aria-label="Report sections">
+              <button type="button" onClick={() => jumpToSection('sec-charts')}>Charts</button>
+              <button type="button" onClick={() => jumpToSection('sec-skills')}>Skills Breakdown</button>
+              {advisory && <button type="button" onClick={() => jumpToSection('sec-review')}>Recruiter Review</button>}
+              {advisory && advisory.critical_weaknesses?.length > 0 && (
+                <button type="button" onClick={() => jumpToSection('sec-weaknesses')}>Weaknesses</button>
+              )}
+              {advisory && advisory.project_recommendations?.length > 0 && (
+                <button type="button" onClick={() => jumpToSection('sec-projects')}>Projects</button>
+              )}
+              {advisory && advisory.resume_improvements?.length > 0 && (
+                <button type="button" onClick={() => jumpToSection('sec-resume')}>Resume Fixes</button>
+              )}
+              {advisory && advisory.certification_recommendations?.length > 0 && (
+                <button type="button" onClick={() => jumpToSection('sec-certs')}>Certifications</button>
+              )}
+              {advisory && advisory.thirty_day_roadmap?.length > 0 && (
+                <button type="button" onClick={() => jumpToSection('sec-roadmap')}>30-Day Roadmap</button>
+              )}
+              {advisory && <button type="button" onClick={() => jumpToSection('sec-advice')}>Career Advice</button>}
+            </div>
+
             {/* 4-Tile KPI Strip */}
             <div className="sg-kpi-grid">
               <div className="sg-kpi-card">
@@ -1108,9 +1157,9 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
               </div>
             </div>
 
-            {/* 2-Column Theme-Colored Comparison Graphs */}
-            <div className="sg-charts-grid">
-              {/* Chart A: Radial Percentage Gauges + Stacked Category Breakdown */}
+            {/* 2-Column Theme-Colored Analytics Dashboard */}
+            <div id="sec-charts" className="sg-charts-grid">
+              {/* Chart A: Mini Radial Donut Gauges + Single Stacked Area Bars */}
               <div className="sg-chart-card">
                 <div className="sg-chart-head">
                   <div>
@@ -1119,7 +1168,6 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
                   </div>
                 </div>
 
-                {/* Mini Radial Ring Gauges */}
                 <div className="sg-gauges-row">
                   {radialMetrics.map(function (gm) {
                     const gOffset = miniGaugeCirc - (gm.pct / 100) * miniGaugeCirc;
@@ -1159,7 +1207,6 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
                   })}
                 </div>
 
-                {/* Single Stacked Bar per Skill Area (Exact + Related vs Remaining) */}
                 {barCategories.length > 0 && (
                   <div className="sg-area-bars">
                     {barCategories.map(function (cat) {
@@ -1186,7 +1233,6 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
                   </div>
                 )}
 
-                {/* Stacked Composition Summary */}
                 <div className="sg-composition">
                   <div className="sg-composition-bar" role="img" aria-label="Skill match composition">
                     {exactShare > 0 && (
@@ -1298,7 +1344,6 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
                       </filter>
                     </defs>
 
-                    {/* Concentric alternating subtle bands + grid rings */}
                     {radarRingPcts.slice().reverse().map(function (frac, rIdx) {
                       const ringPts = [];
                       for (let i = 0; i < radarAxes.length; i++) {
@@ -1321,7 +1366,6 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
                       );
                     })}
 
-                    {/* Radial spokes */}
                     {radarAxes.map(function (axis, idx) {
                       const outer = getRadarPoint(idx, radarAxes.length, 1);
                       const isActive = activeAxis && activeAxis.key === axis.key;
@@ -1340,7 +1384,6 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
                       );
                     })}
 
-                    {/* Scale labels along top spoke */}
                     {[0.25, 0.5, 0.75].map(function (frac) {
                       const y = radarCy - radarR * frac;
                       return (
@@ -1355,7 +1398,6 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
                       );
                     })}
 
-                    {/* In Weighted mode, draw subtle inner dashed line for Exact-only so users see half-credit lift */}
                     {radarMode === 'weighted' && (
                       <polygon
                         points={exactPolyPoints.join(' ')}
@@ -1368,7 +1410,6 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
                       />
                     )}
 
-                    {/* Main filled profile polygon */}
                     <polygon
                       points={activePolyPoints.join(' ')}
                       fill="url(#sgRadarFillGrad)"
@@ -1379,7 +1420,6 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
                       className="sg-radar-poly"
                     />
 
-                    {/* Interactive vertices & generous non-overlapping labels */}
                     {radarAxes.map(function (axis, idx) {
                       const up = getRadarPoint(idx, radarAxes.length, Math.max(0.05, axis.pct / 100));
                       const outer = getRadarPoint(idx, radarAxes.length, 1);
@@ -1402,7 +1442,6 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
                           onClick={() => setSelectedAxisKey(axis.key)}
                           style={{ cursor: 'pointer' }}
                         >
-                          {/* Invisible wide hit area for smooth hovering */}
                           <circle cx={up.x} cy={up.y} r="16" fill="transparent" />
                           <circle cx={labelX} cy={labelY} r="24" fill="transparent" />
 
@@ -1450,7 +1489,6 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
                   </svg>
                 </div>
 
-                {/* Compact Legend */}
                 <div className="sg-radar-footer">
                   <span className="sg-legend-item">
                     <i className="sg-legend-dot dashed" /> Target (100%)
@@ -1466,7 +1504,6 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
                   )}
                 </div>
 
-                {/* Live Interactive Axis Inspector Panel */}
                 {activeAxis && (
                   <div className="sg-radar-inspector">
                     <div className="sg-inspector-head">
@@ -1502,15 +1539,49 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
               </div>
             </div>
 
-            {/* 3-Column Skill Breakdown Matrix */}
-            <div className="sg-matrix-grid">
+            {/* JD Skills vs Resume Skills (from deterministic scoring engine) */}
+            {(jdSkills.length > 0 || resumeSkills.length > 0) && (
+              <div className="sg-breakdown-card sg-compare-grid">
+                <div>
+                  <h4>Skills in Job Description ({jdSkills.length})</h4>
+                  <div className="sg-pills">
+                    {jdSkills.length === 0 ? (
+                      <span className="sg-empty-note">None extracted</span>
+                    ) : (
+                      jdSkills.map((s) => (
+                        <span key={s.name} className="sg-pill neutral">
+                          {s.name} <em>{s.tier}</em>
+                        </span>
+                      ))
+                    )}
+                  </div>
+                </div>
+                <div>
+                  <h4>Skills in Submitted Resume ({resumeSkills.length})</h4>
+                  <div className="sg-pills">
+                    {resumeSkills.length === 0 ? (
+                      <span className="sg-empty-note">None extracted</span>
+                    ) : (
+                      resumeSkills.map((s) => (
+                        <span key={s.name} className="sg-pill neutral">
+                          {s.name}
+                        </span>
+                      ))
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Stacked Full-Width Skill Breakdown Sections */}
+            <div id="sec-skills" className="sg-matrix-grid">
               <div className="sg-matrix-card matched">
                 <div className="sg-matrix-head">
                   <h4>Exact matches</h4>
                   <span className="sg-matrix-count">{matchedList.length}</span>
                 </div>
                 {matchedList.length === 0 ? (
-                  <span className="sg-empty-note">Nothing to show yet</span>
+                  <span className="sg-empty-note">No exact matches found in the submitted resume</span>
                 ) : (
                   <ul className="sg-matrix-list">
                     {matchedList.map(function (s) {
@@ -1562,7 +1633,7 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
                   <span className="sg-matrix-count">{missingList.length}</span>
                 </div>
                 {missingList.length === 0 ? (
-                  <span className="sg-empty-note">No gaps found. Looking good!</span>
+                  <span className="sg-empty-note">All extracted JD skills were covered!</span>
                 ) : (
                   <ul className="sg-matrix-list">
                     {missingList.map(function (s) {
@@ -1585,8 +1656,217 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
               </div>
             </div>
 
-            {/* Prioritized Learning Roadmap */}
-            {sortedRecs.length > 0 && (
+            {/* AI Career Advisory Sections */}
+            {advisory && (
+              <div id="sec-review" className="sg-tips-card">
+                <h3>Overall Recruiter Review</h3>
+                <p className="sg-prose">{advisory.overall_review}</p>
+                {advisory.strengths && advisory.strengths.length > 0 && (
+                  <div className="sg-subblock">
+                    <h4>What stands out</h4>
+                    <ul className="sg-list good">
+                      {advisory.strengths.map((item, idx) => (
+                        <li key={idx}>{item}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {advisory && advisory.critical_weaknesses && advisory.critical_weaknesses.length > 0 && (
+              <div id="sec-weaknesses" className="sg-tips-card">
+                <h3>Critical Resume Weaknesses</h3>
+                <ul className="sg-list warn">
+                  {advisory.critical_weaknesses.map((item, idx) => (
+                    <li key={idx}>{item}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {advisory && advisory.skill_analysis && (
+              (advisory.skill_analysis.missing_skills?.length > 0 ||
+                advisory.skill_analysis.related_skills?.length > 0) && (
+                <div className="sg-tips-card">
+                  <h3>What the Skill Gaps Mean in Practice</h3>
+                  {advisory.skill_analysis.related_skills?.length > 0 && (
+                    <div className="sg-subblock">
+                      <h4>Related Skills to Bridge</h4>
+                      <ul className="sg-list">
+                        {advisory.skill_analysis.related_skills.map((line, idx) => (
+                          <li key={idx}>{line}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                  {advisory.skill_analysis.missing_skills?.length > 0 && (
+                    <div className="sg-subblock">
+                      <h4>Not Found in the Submitted Resume</h4>
+                      <ul className="sg-list">
+                        {advisory.skill_analysis.missing_skills.map((line, idx) => (
+                          <li key={idx}>{line}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+              )
+            )}
+
+            {advisory && advisory.project_recommendations && advisory.project_recommendations.length > 0 && (
+              <div id="sec-projects" className="sg-tips-card">
+                <h3>Project Improvement Recommendations</h3>
+                <div className="sg-tips-list">
+                  {advisory.project_recommendations.map((proj, idx) => (
+                    <div key={idx} className="sg-tip-row">
+                      <div className="sg-tip-head">
+                        <strong>{proj.project_name || 'Project ' + (idx + 1)}</strong>
+                        <span>Existing project review</span>
+                      </div>
+                      {proj.current_strengths?.length > 0 && (
+                        <div className="sg-mini-section">
+                          <span className="sg-mini-label">Already good</span>
+                          <ul className="sg-list compact good">
+                            {proj.current_strengths.map((s, i) => <li key={i}>{s}</li>)}
+                          </ul>
+                        </div>
+                      )}
+                      {proj.improvements?.length > 0 && (
+                        <div className="sg-mini-section">
+                          <span className="sg-mini-label">Missing technical depth</span>
+                          <ul className="sg-list compact">
+                            {proj.improvements.map((s, i) => <li key={i}>{s}</li>)}
+                          </ul>
+                        </div>
+                      )}
+                      {proj.suggested_features?.length > 0 && (
+                        <div className="sg-mini-section">
+                          <span className="sg-mini-label">Suggested future features</span>
+                          <ul className="sg-list compact">
+                            {proj.suggested_features.map((s, i) => <li key={i}>{s}</li>)}
+                          </ul>
+                        </div>
+                      )}
+                      {proj.resume_bullet_rewrite?.length > 0 && (
+                        <div className="sg-mini-section">
+                          <span className="sg-mini-label">Suggested resume bullet rewrites</span>
+                          <ul className="sg-list compact bullets">
+                            {proj.resume_bullet_rewrite.map((s, i) => <li key={i}>{s}</li>)}
+                          </ul>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {advisory && advisory.resume_improvements && advisory.resume_improvements.length > 0 && (
+              <div id="sec-resume" className="sg-tips-card">
+                <h3>Resume Content Improvements</h3>
+                <div className="sg-tips-list">
+                  {advisory.resume_improvements.map((item, idx) => (
+                    <div key={idx} className="sg-tip-row">
+                      <div className="sg-tip-head">
+                        <strong>{item.issue}</strong>
+                      </div>
+                      <p className="sg-muted-line"><strong>Why it matters:</strong> {item.why_it_matters}</p>
+                      <p><strong>Suggested fix:</strong> {item.suggested_improvement}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {advisory && advisory.certification_recommendations && advisory.certification_recommendations.length > 0 && (
+              <div id="sec-certs" className="sg-tips-card">
+                <h3>Certification Recommendations</h3>
+                <div className="sg-tips-list">
+                  {advisory.certification_recommendations.map((cert, idx) => (
+                    <div key={idx} className="sg-tip-row">
+                      <div className="sg-tip-head">
+                        <strong>{cert.name}</strong>
+                        <span>{[cert.difficulty, cert.cost_status].filter(Boolean).join(' · ')}</span>
+                      </div>
+                      {cert.provider && <p className="sg-muted-line"><strong>Provider:</strong> {cert.provider}</p>}
+                      <p>{cert.relevance}</p>
+                      {cert.learning_outcomes?.length > 0 && (
+                        <ul className="sg-list compact">
+                          {cert.learning_outcomes.map((o, i) => <li key={i}>{o}</li>)}
+                        </ul>
+                      )}
+                      {isSafeHttpUrl(cert.official_url) ? (
+                        <a
+                          href={cert.official_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="sg-tip-res sg-ext-link"
+                        >
+                          Official link ↗
+                        </a>
+                      ) : (
+                        <span className="sg-empty-note">Verify official link and current pricing directly with the provider.</span>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {advisory && advisory.thirty_day_roadmap && advisory.thirty_day_roadmap.length > 0 && (
+              <div id="sec-roadmap" className="sg-tips-card">
+                <h3>Personalized 30-Day Improvement Roadmap</h3>
+                <div className="sg-roadmap-grid">
+                  {advisory.thirty_day_roadmap.map((wk, idx) => (
+                    <div key={idx} className="sg-week-card">
+                      <div className="sg-week-badge">Week {wk.week || idx + 1}</div>
+                      <h4>{wk.focus}</h4>
+                      <ul className="sg-list compact">
+                        {(wk.tasks || []).map((t, i) => <li key={i}>{t}</li>)}
+                      </ul>
+                      {wk.expected_outcome && (
+                        <div className="sg-week-outcome">
+                          <strong>Outcome:</strong> {wk.expected_outcome}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {advisory && advisory.final_career_advice && (
+              <div id="sec-advice" className="sg-tips-card">
+                <h3>Final Career Advice</h3>
+                {advisory.final_career_advice.recruiter_verdict && (
+                  <p className="sg-prose">{advisory.final_career_advice.recruiter_verdict}</p>
+                )}
+                <div className="sg-compare-grid sg-subblock">
+                  {advisory.final_career_advice.top_priorities?.length > 0 && (
+                    <div>
+                      <h4>Top 3 Next Priorities</h4>
+                      <ol className="sg-list ordered">
+                        {advisory.final_career_advice.top_priorities.map((p, i) => <li key={i}>{p}</li>)}
+                      </ol>
+                    </div>
+                  )}
+                  {advisory.final_career_advice.roles_to_target?.length > 0 && (
+                    <div>
+                      <h4>Realistic Roles to Target</h4>
+                      <div className="sg-pills">
+                        {advisory.final_career_advice.roles_to_target.map((role, i) => (
+                          <span key={i} className="sg-pill neutral">{role}</span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Legacy / Quick Learning Tips (shown when advisory is missing) */}
+            {!advisory && sortedRecs.length > 0 && (
               <div className="sg-tips-card">
                 <div className="sg-section-row">
                   <div>

@@ -5276,3 +5276,215 @@ button {
     transition-delay: 0s !important;
   }
 }
+
+/* AI Career Advisory Report Extensions */
+.sg-score-meta {
+  margin: 12px 0 0 !important;
+  font-family: var(--font-mono);
+  font-size: 11.5px !important;
+  opacity: 0.78 !important;
+}
+
+.sg-jump-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sg-jump-nav button {
+  padding: 7px 13px;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid var(--gray-200);
+  background: var(--white);
+  color: var(--gray-700);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.sg-jump-nav button:hover {
+  border-color: var(--royal-mid);
+  color: var(--royal-mid);
+}
+
+.sg-compare-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.sg-compare-grid h4 {
+  font-size: 13px;
+  margin: 0 0 9px;
+  color: var(--gray-700);
+}
+
+.sg-pill.neutral {
+  background: var(--gray-100);
+  color: var(--gray-800);
+}
+
+.sg-prose {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.65;
+  color: var(--gray-800);
+  white-space: pre-line;
+}
+
+.sg-subblock {
+  margin-top: 16px;
+}
+
+.sg-subblock h4 {
+  font-size: 13px;
+  margin: 0 0 8px;
+  color: var(--gray-700);
+}
+
+.sg-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13.8px;
+  line-height: 1.55;
+  color: var(--gray-800);
+}
+
+.sg-list.compact {
+  font-size: 13.2px;
+  gap: 4px;
+}
+
+.sg-list.good li::marker {
+  color: #15803d;
+}
+
+.sg-list.warn li::marker {
+  color: #b72441;
+}
+
+.sg-list.bullets li {
+  font-family: var(--font-body);
+  background: var(--white);
+  border: 1px solid var(--gray-200);
+  border-radius: 8px;
+  padding: 6px 10px;
+  list-style: none;
+  margin-left: -18px;
+}
+
+.sg-mini-section {
+  margin-top: 10px;
+}
+
+.sg-mini-label {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--gray-500);
+  margin-bottom: 5px;
+}
+
+.sg-muted-line {
+  color: var(--gray-600) !important;
+  font-size: 13px !important;
+}
+
+.sg-ext-link {
+  display: inline-block;
+  margin-top: 8px;
+  text-decoration: none;
+}
+
+.sg-ext-link:hover {
+  text-decoration: underline;
+}
+
+.sg-roadmap-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.sg-week-card {
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--gray-50);
+  border: 1px solid var(--gray-200);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sg-week-badge {
+  align-self: flex-start;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  background: var(--blush);
+  color: var(--royal-deep);
+}
+
+.sg-week-card h4 {
+  margin: 0;
+  font-size: 14.5px;
+  font-family: var(--font-display);
+  color: var(--gray-900);
+}
+
+.sg-week-outcome {
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px dashed var(--gray-200);
+  font-size: 12.5px;
+  color: var(--gray-700);
+}
+
+[data-mode='dark'] .sg-jump-nav button {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #e2e8f0;
+}
+
+[data-mode='dark'] .sg-pill.neutral {
+  background: rgba(255, 255, 255, 0.1);
+  color: #e2e8f0;
+}
+
+[data-mode='dark'] .sg-prose,
+[data-mode='dark'] .sg-list,
+[data-mode='dark'] .sg-week-card h4,
+[data-mode='dark'] .sg-week-outcome {
+  color: #e2e8f0;
+}
+
+[data-mode='dark'] .sg-compare-grid h4,
+[data-mode='dark'] .sg-subblock h4 {
+  color: #cbd5e1;
+}
+
+[data-mode='dark'] .sg-week-card {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+[data-mode='dark'] .sg-list.bullets li {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+@media (max-width: 760px) {
+  .sg-compare-grid,
+  .sg-roadmap-grid {
+    grid-template-columns: 1fr;
+  }
+}

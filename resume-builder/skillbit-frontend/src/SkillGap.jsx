@@ -3,6 +3,16 @@ import api, { isLiveBackendEnabled } from './api.js';
 import { LEARNING_TIPS, SAMPLE_JOB_DESCRIPTION, SKILL_CATALOG } from './data.js';
 import { Icon } from './ui.jsx';
 
+function isSafeHttpUrl(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== 'string') return false;
+  try {
+    const parsed = new URL(rawUrl.trim());
+    return (parsed.protocol === 'http:' || parsed.protocol === 'https:') && parsed.hostname.includes('.');
+  } catch {
+    return false;
+  }
+}
+
 export default function SkillGap({ resumes, profile, reports, setReports }) {
   // 'input' | 'waiting' | 'report'
   const [stage, setStage] = useState('input');
@@ -97,6 +107,13 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
+  function jumpToSection(id) {
+    const el = document.getElementById(id);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+
   async function runSkillGapAnalysis() {
     setErrorMsg('');
     if (!jobDescription.trim()) {
@@ -116,8 +133,8 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
       clearInterval(timerRef.current);
     }
     timerRef.current = setInterval(() => {
-      setProgress((prev) => (prev < 88 ? prev + 8 : prev));
-    }, 550);
+      setProgress((prev) => (prev < 88 ? prev + 7 : prev));
+    }, 600);
 
     if (isLiveBackendEnabled()) {
       try {
@@ -145,7 +162,7 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
         setTimeout(() => {
           setStage('report');
           window.scrollTo({ top: 0, behavior: 'smooth' });
-        }, 280);
+        }, 260);
       } catch (err) {
         clearInterval(timerRef.current);
         timerRef.current = null;
@@ -246,30 +263,32 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
       const score = totalWeight > 0 ? Math.round((earnedWeight / totalWeight) * 100) : 0;
 
       const gapsToTeach = missing.concat(related);
-      const recommendations = [];
-      for (let i = 0; i < gapsToTeach.length; i++) {
-        const name = gapsToTeach[i].name;
-        const tip = LEARNING_TIPS[name] || {
-          project: 'Build a focused mini-project showcasing ' + name + ' and document measurable outcomes on GitHub.',
-          resource: 'Official ' + name + ' documentation & guided hands-on lab'
+      const recommendations = gapsToTeach.map((gap) => {
+        const tip = LEARNING_TIPS[gap.name] || {
+          project: 'Build a focused mini-project showcasing ' + gap.name + ' and document implementation details on GitHub.',
+          resource: 'Official ' + gap.name + ' documentation & guided hands-on lab'
         };
-        recommendations.push({
-          skill: name,
-          tier: gapsToTeach[i].tier,
+        return {
+          skill: gap.name,
+          tier: gap.tier,
           project: tip.project,
           resource: tip.resource
-        });
-      }
+        };
+      });
 
       const report = {
         id: 'rep-' + Date.now(),
         jobTitle: jobTitle.trim() || 'Target Role Analysis',
         sourceLabel: sourceLabel,
         score: score,
+        jdSkills: jdItems.map((i) => ({ name: i.skill.name, tier: i.tier })),
+        resumeSkills: candidateSkills.map((s) => ({ name: s.name })),
         matched: matched,
         related: related,
         missing: missing,
         recommendations: recommendations,
+        advisory: null,
+        advisoryStatus: 'offline',
         createdAt: new Date().toISOString()
       };
 
@@ -277,21 +296,25 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
       setReports([report, ...reports]);
       setActiveReport(report);
       setStage('report');
-    }, 1150);
+    }, 1050);
   }
 
-  let statusText = 'Reading your resume and profile...';
+  let statusText = 'Extracting skills deterministically...';
   if (progress >= 80) {
-    statusText = 'Finishing your match report...';
+    statusText = 'Finalizing your 30-day roadmap and career advice...';
   } else if (progress >= 55) {
-    statusText = 'Finding useful projects and learning steps...';
+    statusText = 'Reviewing projects, resume bullets, and certifications...';
   } else if (progress >= 30) {
-    statusText = 'Comparing your skills with the job requirements...';
+    statusText = 'Calculating your deterministic Skill Gap Score...';
   }
 
   const scoreVal = activeReport ? activeReport.score : 0;
   const ringCircumference = 2 * Math.PI * 52;
   const ringOffset = ringCircumference - (scoreVal / 100) * ringCircumference;
+  const advisory = activeReport && activeReport.advisory ? activeReport.advisory : null;
+  const jdSkills = activeReport && Array.isArray(activeReport.jdSkills) ? activeReport.jdSkills : [];
+  const resumeSkills = activeReport && Array.isArray(activeReport.resumeSkills) ? activeReport.resumeSkills : [];
+  const scoringMeta = activeReport && activeReport.scoringMeta ? activeReport.scoringMeta : null;
 
   // =========================================================================
   // STAGE 1: INPUT PAGE — JOB DESCRIPTION & CANDIDATE SOURCE SELECTION
@@ -303,16 +326,17 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
           <div className="sg-stage-top">
             <div className="page-header" style={{ marginBottom: 0 }}>
               <div>
-                <h1>Job match analysis</h1>
+                <h1>Skill Gap Analyzer</h1>
                 <p>
-                  Add a job description and choose the resume or profile you want to compare.
+                  Compare your resume or profile against a job description for a deterministic
+                  Skill Gap Score and an honest recruiter-style career review.
                 </p>
               </div>
             </div>
 
             <div className="sg-step-pills">
               <span className="active">1. Job details</span>
-              <span>2. Match report</span>
+              <span>2. Career report</span>
             </div>
           </div>
 
@@ -363,13 +387,11 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
                     value={selectedResumeId}
                     onChange={(e) => setSelectedResumeId(e.target.value)}
                   >
-                    {resumes.map(function (r) {
-                      return (
-                        <option key={r.id} value={r.id}>
-                          {r.title}
-                        </option>
-                      );
-                    })}
+                    {resumes.map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {r.title}
+                      </option>
+                    ))}
                   </select>
                 )}
               </label>
@@ -381,7 +403,7 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
                 type="text"
                 value={jobTitle}
                 onChange={(e) => setJobTitle(e.target.value)}
-                placeholder="e.g. Full-Stack Software Engineer"
+                placeholder="e.g. Backend Software Engineer (Fresher)"
               />
             </label>
 
@@ -391,7 +413,7 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
                 rows={10}
                 value={jobDescription}
                 onChange={(e) => setJobDescription(e.target.value)}
-                placeholder="Paste the job description, including required and preferred skills..."
+                placeholder="Paste the job description, including required, preferred, and optional skills..."
               />
             </label>
 
@@ -399,8 +421,8 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
 
             <div className="sg-input-footer">
               <span className="sg-empty-note">
-                How the score works: required skills count 2x, preferred skills 1x, and related
-                skills earn half credit.
+                Deterministic Skill Gap Score: mandatory 2x, preferred 1x, optional 0.5x; exact
+                match 1.0, related 0.5, not found 0.0.
               </span>
               <button
                 type="button"
@@ -408,7 +430,7 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
                 onClick={runSkillGapAnalysis}
               >
                 <Icon name="analysis" size={18} />
-                <span>Check my skill match</span>
+                <span>Analyze my skill gap</span>
               </button>
             </div>
           </div>
@@ -417,22 +439,20 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
             <div className="sg-history-card" style={{ marginTop: '20px' }}>
               <h4>Recent analyses</h4>
               <div className="sg-history-list">
-                {reports.slice(0, 5).map(function (rep) {
-                  return (
-                    <button
-                      type="button"
-                      key={rep.id}
-                      className="sg-history-item"
-                      onClick={() => openSavedReport(rep)}
-                    >
-                      <div>
-                        <strong>{rep.jobTitle}</strong>
-                        <span>{rep.sourceLabel}</span>
-                      </div>
-                      <span className="sg-history-score">{rep.score}%</span>
-                    </button>
-                  );
-                })}
+                {reports.slice(0, 5).map((rep) => (
+                  <button
+                    type="button"
+                    key={rep.id}
+                    className="sg-history-item"
+                    onClick={() => openSavedReport(rep)}
+                  >
+                    <div>
+                      <strong>{rep.jobTitle}</strong>
+                      <span>{rep.sourceLabel}</span>
+                    </div>
+                    <span className="sg-history-score">{rep.score}%</span>
+                  </button>
+                ))}
               </div>
             </div>
           )}
@@ -442,7 +462,7 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
   }
 
   // =========================================================================
-  // STAGE 2: WAITING SCREEN — WHILE THE LLM REPORT IS BEING GENERATED
+  // STAGE 2: WAITING SCREEN
   // =========================================================================
   if (stage === 'waiting') {
     return (
@@ -451,7 +471,7 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
           <div className="sg-wait-pulse">
             <Icon name="analysis" size={32} />
           </div>
-          <h2>Putting your match report together...</h2>
+          <h2>Evaluating your resume and building your roadmap...</h2>
           <p>{statusText}</p>
           <div className="sg-wait-bar">
             <div className="sg-wait-fill" style={{ width: progress + '%' }} />
@@ -463,32 +483,29 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
   }
 
   // =========================================================================
-  // STAGE 3: REPORT PAGE — FULL-WIDTH MATCH SCORE & BREAKDOWN
+  // STAGE 3: FULL STRUCTURED REPORT PAGE
   // =========================================================================
   return (
     <div key="sg-report" className="sg-workspace rb-stage-enter">
       <div className="sg-report-shell">
         <div className="sg-stage-top">
-          <button
-            type="button"
-            className="ghost-pill-btn"
-            onClick={returnToInput}
-          >
+          <button type="button" className="ghost-pill-btn" onClick={returnToInput}>
             <Icon name="arrowLeft" size={16} />
             <span>New Analysis</span>
           </button>
 
           <div className="sg-step-pills">
             <span className="done">1. Job details</span>
-            <span className="active">2. Match report</span>
+            <span className="active">2. Career report</span>
           </div>
         </div>
 
         {activeReport ? (
           <div className="sg-results-col">
-            <div className="sg-blush-card">
+            {/* 1. Single Skill Gap Score Hero Card */}
+            <div id="sec-score" className="sg-blush-card">
               <div className="sg-blush-copy">
-                <span className="sg-blush-tag">Match Score</span>
+                <span className="sg-blush-tag">Skill Gap Score</span>
                 <h2>{activeReport.jobTitle}</h2>
                 <p>Compared with: {activeReport.sourceLabel}</p>
                 <div className="sg-blush-stats">
@@ -499,9 +516,17 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
                     <strong>{activeReport.related.length}</strong> Related skills
                   </span>
                   <span>
-                    <strong>{activeReport.missing.length}</strong> Skills to build
+                    <strong>{activeReport.missing.length}</strong> Not found
                   </span>
                 </div>
+                {scoringMeta && (
+                  <p className="sg-score-meta">
+                    Deterministic Python engine · Taxonomy v{scoringMeta.taxonomyVersion}
+                    {activeReport.advisoryStatus === 'fallback' && activeReport.advisoryNote
+                      ? ' · ' + activeReport.advisoryNote
+                      : ''}
+                  </p>
+                )}
               </div>
 
               <div className="sg-ring-wrap">
@@ -532,75 +557,339 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
               </div>
             </div>
 
-            <div className="sg-breakdown-card">
-              <div className="sg-pill-group">
-                <h4>Exact matches ({activeReport.matched.length})</h4>
-                <div className="sg-pills">
-                  {activeReport.matched.length === 0 ? (
-                    <span className="sg-empty-note">Nothing to show yet</span>
-                  ) : (
-                    activeReport.matched.map(function (s) {
-                      return (
-                        <span key={s.name} className="sg-pill matched">
+            {/* Quick-jump navigation bar */}
+            <div className="sg-jump-nav" aria-label="Report sections">
+              <button type="button" onClick={() => jumpToSection('sec-skills')}>Skills Breakdown</button>
+              {advisory && <button type="button" onClick={() => jumpToSection('sec-review')}>Recruiter Review</button>}
+              {advisory && <button type="button" onClick={() => jumpToSection('sec-weaknesses')}>Weaknesses</button>}
+              {advisory && advisory.project_recommendations && advisory.project_recommendations.length > 0 && (
+                <button type="button" onClick={() => jumpToSection('sec-projects')}>Projects</button>
+              )}
+              {advisory && advisory.resume_improvements && advisory.resume_improvements.length > 0 && (
+                <button type="button" onClick={() => jumpToSection('sec-resume')}>Resume Fixes</button>
+              )}
+              {advisory && advisory.certification_recommendations && advisory.certification_recommendations.length > 0 && (
+                <button type="button" onClick={() => jumpToSection('sec-certs')}>Certifications</button>
+              )}
+              {advisory && advisory.thirty_day_roadmap && advisory.thirty_day_roadmap.length > 0 && (
+                <button type="button" onClick={() => jumpToSection('sec-roadmap')}>30-Day Roadmap</button>
+              )}
+              {advisory && <button type="button" onClick={() => jumpToSection('sec-advice')}>Career Advice</button>}
+            </div>
+
+            {/* 2. JD Skills vs Resume Skills */}
+            {(jdSkills.length > 0 || resumeSkills.length > 0) && (
+              <div className="sg-breakdown-card sg-compare-grid">
+                <div>
+                  <h4>Skills in Job Description ({jdSkills.length})</h4>
+                  <div className="sg-pills">
+                    {jdSkills.length === 0 ? (
+                      <span className="sg-empty-note">None extracted</span>
+                    ) : (
+                      jdSkills.map((s) => (
+                        <span key={s.name} className="sg-pill neutral">
                           {s.name} <em>{s.tier}</em>
                         </span>
-                      );
-                    })
+                      ))
+                    )}
+                  </div>
+                </div>
+                <div>
+                  <h4>Skills in Submitted Resume ({resumeSkills.length})</h4>
+                  <div className="sg-pills">
+                    {resumeSkills.length === 0 ? (
+                      <span className="sg-empty-note">None extracted</span>
+                    ) : (
+                      resumeSkills.map((s) => (
+                        <span key={s.name} className="sg-pill neutral">
+                          {s.name}
+                        </span>
+                      ))
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* 3. Matched, Related, and Missing Skills */}
+            <div id="sec-skills" className="sg-breakdown-card">
+              <div className="sg-pill-group">
+                <h4>Matched skills — exact ({activeReport.matched.length})</h4>
+                <div className="sg-pills">
+                  {activeReport.matched.length === 0 ? (
+                    <span className="sg-empty-note">No exact matches found in the submitted resume</span>
+                  ) : (
+                    activeReport.matched.map((s) => (
+                      <span key={s.name} className="sg-pill matched" title={s.evidence || ''}>
+                        {s.name} <em>{s.tier}</em>
+                      </span>
+                    ))
                   )}
                 </div>
               </div>
 
               <div className="sg-pill-group">
-                <h4>Related skills, half credit ({activeReport.related.length})</h4>
+                <h4>Related skills — partial credit ({activeReport.related.length})</h4>
                 <div className="sg-pills">
                   {activeReport.related.length === 0 ? (
                     <span className="sg-empty-note">No related skills found</span>
                   ) : (
-                    activeReport.related.map(function (s) {
-                      return (
-                        <span key={s.name} className="sg-pill related">
-                          {s.name} <em>{s.tier}</em>
-                        </span>
-                      );
-                    })
+                    activeReport.related.map((s) => (
+                      <span key={s.name} className="sg-pill related" title={s.evidence || ''}>
+                        {s.name} <em>{s.tier}</em>
+                      </span>
+                    ))
                   )}
                 </div>
               </div>
 
               <div className="sg-pill-group">
-                <h4>Skills to work on ({activeReport.missing.length})</h4>
+                <h4>Not found in the submitted resume ({activeReport.missing.length})</h4>
                 <div className="sg-pills">
                   {activeReport.missing.length === 0 ? (
-                    <span className="sg-empty-note">No gaps found. Looking good!</span>
+                    <span className="sg-empty-note">All extracted JD skills were covered!</span>
                   ) : (
-                    activeReport.missing.map(function (s) {
-                      return (
-                        <span key={s.name} className="sg-pill missing">
-                          {s.name} <em>{s.tier}</em>
-                        </span>
-                      );
-                    })
+                    activeReport.missing.map((s) => (
+                      <span key={s.name} className="sg-pill missing" title={s.evidence || ''}>
+                        {s.name} <em>{s.tier}</em>
+                      </span>
+                    ))
                   )}
                 </div>
               </div>
             </div>
 
-            {activeReport.recommendations.length > 0 && (
+            {/* 4. Overall Recruiter Review & Strengths */}
+            {advisory && (
+              <div id="sec-review" className="sg-tips-card">
+                <h3>Overall Recruiter Review</h3>
+                <p className="sg-prose">{advisory.overall_review}</p>
+                {advisory.strengths && advisory.strengths.length > 0 && (
+                  <div className="sg-subblock">
+                    <h4>What stands out</h4>
+                    <ul className="sg-list good">
+                      {advisory.strengths.map((item, idx) => (
+                        <li key={idx}>{item}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* 5. Critical Resume Weaknesses */}
+            {advisory && advisory.critical_weaknesses && advisory.critical_weaknesses.length > 0 && (
+              <div id="sec-weaknesses" className="sg-tips-card">
+                <h3>Critical Resume Weaknesses</h3>
+                <ul className="sg-list warn">
+                  {advisory.critical_weaknesses.map((item, idx) => (
+                    <li key={idx}>{item}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {/* Detailed Skill Gap Context (from AI advisor) */}
+            {advisory && advisory.skill_analysis && (
+              (advisory.skill_analysis.missing_skills?.length > 0 ||
+                advisory.skill_analysis.related_skills?.length > 0) && (
+                <div className="sg-tips-card">
+                  <h3>What the Skill Gaps Mean in Practice</h3>
+                  {advisory.skill_analysis.related_skills?.length > 0 && (
+                    <div className="sg-subblock">
+                      <h4>Related Skills to Bridge</h4>
+                      <ul className="sg-list">
+                        {advisory.skill_analysis.related_skills.map((line, idx) => (
+                          <li key={idx}>{line}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                  {advisory.skill_analysis.missing_skills?.length > 0 && (
+                    <div className="sg-subblock">
+                      <h4>Not Found in the Submitted Resume</h4>
+                      <ul className="sg-list">
+                        {advisory.skill_analysis.missing_skills.map((line, idx) => (
+                          <li key={idx}>{line}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+              )
+            )}
+
+            {/* 6. Project Improvement Recommendations */}
+            {advisory && advisory.project_recommendations && advisory.project_recommendations.length > 0 && (
+              <div id="sec-projects" className="sg-tips-card">
+                <h3>Project Improvement Recommendations</h3>
+                <div className="sg-tips-list">
+                  {advisory.project_recommendations.map((proj, idx) => (
+                    <div key={idx} className="sg-tip-row">
+                      <div className="sg-tip-head">
+                        <strong>{proj.project_name || 'Project ' + (idx + 1)}</strong>
+                        <span>Existing project review</span>
+                      </div>
+                      {proj.current_strengths?.length > 0 && (
+                        <div className="sg-mini-section">
+                          <span className="sg-mini-label">Already good</span>
+                          <ul className="sg-list compact good">
+                            {proj.current_strengths.map((s, i) => <li key={i}>{s}</li>)}
+                          </ul>
+                        </div>
+                      )}
+                      {proj.improvements?.length > 0 && (
+                        <div className="sg-mini-section">
+                          <span className="sg-mini-label">Missing technical depth</span>
+                          <ul className="sg-list compact">
+                            {proj.improvements.map((s, i) => <li key={i}>{s}</li>)}
+                          </ul>
+                        </div>
+                      )}
+                      {proj.suggested_features?.length > 0 && (
+                        <div className="sg-mini-section">
+                          <span className="sg-mini-label">Suggested future features</span>
+                          <ul className="sg-list compact">
+                            {proj.suggested_features.map((s, i) => <li key={i}>{s}</li>)}
+                          </ul>
+                        </div>
+                      )}
+                      {proj.resume_bullet_rewrite?.length > 0 && (
+                        <div className="sg-mini-section">
+                          <span className="sg-mini-label">Suggested resume bullet rewrites</span>
+                          <ul className="sg-list compact bullets">
+                            {proj.resume_bullet_rewrite.map((s, i) => <li key={i}>{s}</li>)}
+                          </ul>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* 7. Resume Content Improvements */}
+            {advisory && advisory.resume_improvements && advisory.resume_improvements.length > 0 && (
+              <div id="sec-resume" className="sg-tips-card">
+                <h3>Resume Content Improvements</h3>
+                <div className="sg-tips-list">
+                  {advisory.resume_improvements.map((item, idx) => (
+                    <div key={idx} className="sg-tip-row">
+                      <div className="sg-tip-head">
+                        <strong>{item.issue}</strong>
+                      </div>
+                      <p className="sg-muted-line"><strong>Why it matters:</strong> {item.why_it_matters}</p>
+                      <p><strong>Suggested fix:</strong> {item.suggested_improvement}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* 8. Certification Recommendations */}
+            {advisory && advisory.certification_recommendations && advisory.certification_recommendations.length > 0 && (
+              <div id="sec-certs" className="sg-tips-card">
+                <h3>Certification Recommendations</h3>
+                <div className="sg-tips-list">
+                  {advisory.certification_recommendations.map((cert, idx) => (
+                    <div key={idx} className="sg-tip-row">
+                      <div className="sg-tip-head">
+                        <strong>{cert.name}</strong>
+                        <span>{[cert.difficulty, cert.cost_status].filter(Boolean).join(' · ')}</span>
+                      </div>
+                      {cert.provider && <p className="sg-muted-line"><strong>Provider:</strong> {cert.provider}</p>}
+                      <p>{cert.relevance}</p>
+                      {cert.learning_outcomes?.length > 0 && (
+                        <ul className="sg-list compact">
+                          {cert.learning_outcomes.map((o, i) => <li key={i}>{o}</li>)}
+                        </ul>
+                      )}
+                      {isSafeHttpUrl(cert.official_url) ? (
+                        <a
+                          href={cert.official_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="sg-tip-res sg-ext-link"
+                        >
+                          Official link ↗
+                        </a>
+                      ) : (
+                        <span className="sg-empty-note">Verify official link and current pricing directly with the provider.</span>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* 9. Personalized 30-Day Improvement Roadmap */}
+            {advisory && advisory.thirty_day_roadmap && advisory.thirty_day_roadmap.length > 0 && (
+              <div id="sec-roadmap" className="sg-tips-card">
+                <h3>Personalized 30-Day Improvement Roadmap</h3>
+                <div className="sg-roadmap-grid">
+                  {advisory.thirty_day_roadmap.map((wk, idx) => (
+                    <div key={idx} className="sg-week-card">
+                      <div className="sg-week-badge">Week {wk.week || idx + 1}</div>
+                      <h4>{wk.focus}</h4>
+                      <ul className="sg-list compact">
+                        {(wk.tasks || []).map((t, i) => <li key={i}>{t}</li>)}
+                      </ul>
+                      {wk.expected_outcome && (
+                        <div className="sg-week-outcome">
+                          <strong>Outcome:</strong> {wk.expected_outcome}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* 10. Final Career Advice */}
+            {advisory && advisory.final_career_advice && (
+              <div id="sec-advice" className="sg-tips-card">
+                <h3>Final Career Advice</h3>
+                {advisory.final_career_advice.recruiter_verdict && (
+                  <p className="sg-prose">{advisory.final_career_advice.recruiter_verdict}</p>
+                )}
+                <div className="sg-compare-grid sg-subblock">
+                  {advisory.final_career_advice.top_priorities?.length > 0 && (
+                    <div>
+                      <h4>Top 3 Next Priorities</h4>
+                      <ol className="sg-list ordered">
+                        {advisory.final_career_advice.top_priorities.map((p, i) => <li key={i}>{p}</li>)}
+                      </ol>
+                    </div>
+                  )}
+                  {advisory.final_career_advice.roles_to_target?.length > 0 && (
+                    <div>
+                      <h4>Realistic Roles to Target</h4>
+                      <div className="sg-pills">
+                        {advisory.final_career_advice.roles_to_target.map((role, i) => (
+                          <span key={i} className="sg-pill neutral">{role}</span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Legacy / Quick Learning Tips (always shown when advisory is missing) */}
+            {!advisory && activeReport.recommendations?.length > 0 && (
               <div className="sg-tips-card">
                 <h3>Projects and topics worth exploring</h3>
                 <div className="sg-tips-list">
-                  {activeReport.recommendations.slice(0, 6).map(function (rec) {
-                    return (
-                      <div key={rec.skill} className="sg-tip-row">
-                        <div className="sg-tip-head">
-                          <strong>{rec.skill}</strong>
-                          <span>{rec.tier}</span>
-                        </div>
-                        <p>{rec.project}</p>
-                        <div className="sg-tip-res">{rec.resource}</div>
+                  {activeReport.recommendations.slice(0, 6).map((rec) => (
+                    <div key={rec.skill} className="sg-tip-row">
+                      <div className="sg-tip-head">
+                        <strong>{rec.skill}</strong>
+                        <span>{rec.tier}</span>
                       </div>
-                    );
-                  })}
+                      <p>{rec.project}</p>
+                      <div className="sg-tip-res">{rec.resource}</div>
+                    </div>
+                  ))}
                 </div>
               </div>
             )}
@@ -609,26 +898,24 @@ export default function SkillGap({ resumes, profile, reports, setReports }) {
               <div className="sg-history-card">
                 <h4>Recent analyses</h4>
                 <div className="sg-history-list">
-                  {reports.slice(0, 5).map(function (rep) {
-                    return (
-                      <button
-                        type="button"
-                        key={rep.id}
-                        className={
-                          activeReport && activeReport.id === rep.id
-                            ? 'sg-history-item active'
-                            : 'sg-history-item'
-                        }
-                        onClick={() => openSavedReport(rep)}
-                      >
-                        <div>
-                          <strong>{rep.jobTitle}</strong>
-                          <span>{rep.sourceLabel}</span>
-                        </div>
-                        <span className="sg-history-score">{rep.score}%</span>
-                      </button>
-                    );
-                  })}
+                  {reports.slice(0, 5).map((rep) => (
+                    <button
+                      type="button"
+                      key={rep.id}
+                      className={
+                        activeReport && activeReport.id === rep.id
+                          ? 'sg-history-item active'
+                          : 'sg-history-item'
+                      }
+                      onClick={() => openSavedReport(rep)}
+                    >
+                      <div>
+                        <strong>{rep.jobTitle}</strong>
+                        <span>{rep.sourceLabel}</span>
+                      </div>
+                      <span className="sg-history-score">{rep.score}%</span>
+                    </button>
+                  ))}
                 </div>
               </div>
             )}
